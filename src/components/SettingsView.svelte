@@ -7,6 +7,24 @@
   import { habitual } from '../state/habitual.svelte';
   import { ui } from '../state/ui.svelte';
   import Icon from './ui/Icon.svelte';
+  import { Switch, TimeField } from 'dusk-dawn';
+  import type { NotificationToggles } from '../domain/types';
+  import { askPermission, permission, type Permission } from '../platform/notifications';
+
+  const settings = $derived(habitual.settings);
+  const toggles = $derived(settings.notificationToggles);
+  let access = $state<Permission>('unavailable');
+  $effect(() => {
+    void permission().then((p) => (access = p));
+  });
+  async function allow() {
+    access = await askPermission();
+    if (access === 'granted') ui.notify(t('notify.allowed'), 'success');
+  }
+  function toggle(key: keyof NotificationToggles, value: boolean) {
+    void habitual.updateSettings({ notificationToggles: { ...toggles, [key]: value } });
+    if (value && access === 'prompt') void allow();
+  }
 
   const THEMES: { id: ThemeSetting; key: MessageKey }[] = [
     { id: 'system', key: 'settings.system' },
@@ -40,6 +58,40 @@
       <span class="settings-row-text"><span class="settings-row-title">{t('goal.title')}</span><span class="settings-row-hint">{t('settings.goalHint')}</span></span>
       <span class="settings-row-value">{habitual.profile.activeDailyXPGoal} XP</span>
     </button>
+  </div>
+
+  <h2 class="t-section-label">{t('settings.notifications')}</h2>
+  <div class="panel settings-group" id="notificationSettings">
+    {#if access === 'unavailable'}
+      <p class="settings-row-hint notify-note">{t('notify.webOnly')}</p>
+    {:else if access !== 'granted'}
+      <button type="button" class="notice" id="allowNotifications" onclick={allow}>
+        <Icon name="clock" />
+        <span class="notice-text">
+          <span class="notice-title">{t('notify.offTitle')}</span>
+          <span class="notice-detail">{access === 'denied' ? t('notify.denied') : t('notify.offDetail')}</span>
+        </span>
+        <Icon name="chevronRight" class="notice-chevron" />
+      </button>
+    {/if}
+    <Switch label={t('notify.dailyNudge')} hint={t('notify.dailyNudgeHint')} checked={toggles.dailyNudge} onchange={(v) => toggle('dailyNudge', v)} />
+    {#if toggles.dailyNudge}
+      <div class="settings-time">
+        <TimeField id="nudgeTime" value={settings.dailyNudgeTime} label={t('notify.nudgeTime')} onchange={(v) => void habitual.updateSettings({ dailyNudgeTime: v || settings.dailyNudgeTime })} />
+      </div>
+    {/if}
+    <Switch label={t('notify.rust')} hint={t('notify.rustHint')} checked={toggles.rustWarnings} onchange={(v) => toggle('rustWarnings', v)} />
+    <Switch label={t('notify.tasks')} hint={t('notify.tasksHint')} checked={toggles.taskReminders} onchange={(v) => toggle('taskReminders', v)} />
+    <Switch label={t('notify.boss')} hint={t('notify.bossHint')} checked={toggles.bossAlerts} onchange={(v) => toggle('bossAlerts', v)} />
+    <Switch label={t('notify.quiet')} hint={t('notify.quietHint')} checked={toggles.quietHours} onchange={(v) => toggle('quietHours', v)} />
+    {#if toggles.quietHours}
+      <div class="settings-time">
+        <TimeField id="quietStart" value={settings.quietHoursStart} label={t('notify.quietFrom')} onchange={(v) => void habitual.updateSettings({ quietHoursStart: v || settings.quietHoursStart })} />
+      </div>
+      <div class="settings-time">
+        <TimeField id="quietEnd" value={settings.quietHoursEnd} label={t('notify.quietTo')} onchange={(v) => void habitual.updateSettings({ quietHoursEnd: v || settings.quietHoursEnd })} />
+      </div>
+    {/if}
   </div>
 
   <h2 class="t-section-label">{t('settings.data')}</h2>

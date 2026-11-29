@@ -317,24 +317,3 @@ export function prestigeStars(level: number): number {
 export function masteryTitle(level: number, skillName: string): string {
   return `${masteryTier(level).name} of ${skillName}`;
 }
-
-// ---------- titles (§3.4) ----------
-
-export interface TitleInfo {
-  id: string;
-  name: string;
-  /** Where it comes from, shown in the title picker. */
-  source: string;
-}
-
-export const rankTitleId = (rank: Rank) => `rank_${rank.index}`;
-
-/** Every title that can be unlocked so far: the 25 rank titles. Achievement titles join in phase 4. */
-export function titleInfo(id: string): TitleInfo | null {
-  const m = /^rank_(\d+)$/.exec(id);
-  if (m) {
-    const rank = RANKS[Number(m[1]) - 1];
-    if (rank) return { id, name: rank.title, source: `Rank ${rank.numeral} · Level ${rank.level}` };
-  }
-  return null;
-}

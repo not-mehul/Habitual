@@ -45,6 +45,7 @@ class HabitualState {
   private skillMap = $derived(new Map(this.doc.skills.map((s) => [s.id, s])));
   private queue: Promise<unknown> = Promise.resolve();
   private listeners = new Set<Listener>();
+  private savedListeners = new Set<(doc: HabitualDoc) => void>();
   private timer: ReturnType<typeof setInterval> | undefined;
 
   async init(): Promise<void> {
@@ -89,6 +90,12 @@ class HabitualState {
     return skillLevel(skill.totalSkillXP);
   }
 
+  /** Called with the document after every saved change (the notification sync). */
+  onSaved(listener: (doc: HabitualDoc) => void): () => void {
+    this.savedListeners.add(listener);
+    return () => this.savedListeners.delete(listener);
+  }
+
   /** Called with the events of every saved change, for toasts and celebrations. */
   onEvents(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -114,10 +121,14 @@ class HabitualState {
         this.now = now;
         const previous = this.doc;
         const settled = previous.settings.onboarded ? engine.reconcile(previous, now, Math.random) : { doc: previous, events: [] };
-        const result = change(settled.doc, now);
+        const changed = change(settled.doc, now);
+        // Feats earned by the change (or by the days just settled) unlock with it.
+        const feats = previous.settings.onboarded ? engine.settleAchievements(changed.doc, now) : { doc: changed.doc, events: [] };
+        const result = { ...changed, doc: feats.doc, events: [...changed.events, ...feats.events] };
         if (result.doc !== previous) {
           await saveDoc(result.doc);
           this.doc = result.doc;
+          for (const listener of this.savedListeners) listener(result.doc);
         }
         const events = [...settled.events, ...result.events];
         if (events.length && !quiet) for (const listener of this.listeners) listener(events);

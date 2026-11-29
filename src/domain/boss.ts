@@ -142,6 +142,7 @@ export function settleBoss(doc: HabitualDoc, now: Date, random: Random, onVacati
         history(next, {
           taskId,
           spawnedAtTimestamp: state.firstSpawnedAtTimestamp ?? state.spawnedAtTimestamp ?? '',
+          expiresAtTimestamp: state.expiresAtTimestamp,
           endedAtTimestamp: state.expiresAtTimestamp,
           outcome: 'EXPIRED',
           rerollsUsed: state.rerollsThisBoss,
@@ -211,6 +212,7 @@ export function defeatBoss(doc: HabitualDoc, recordId: string, now: Date): Habit
       history(doc, {
         taskId: state.activeTaskId ?? '',
         spawnedAtTimestamp: state.firstSpawnedAtTimestamp ?? state.spawnedAtTimestamp ?? '',
+        expiresAtTimestamp: state.expiresAtTimestamp ?? now.toISOString(),
         endedAtTimestamp: now.toISOString(),
         outcome: 'DEFEATED',
         rerollsUsed: state.rerollsThisBoss,

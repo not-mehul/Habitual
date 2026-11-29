@@ -81,6 +81,8 @@ export interface Task {
   subTasks: SubTask[];
   isArchived: boolean;
   lastCompletedDate: LocalDate | null;
+  /** Its par was tightened after the hint and not yet beaten since. */
+  parTightened?: boolean;
   createdAt: string;
 }
 
@@ -103,6 +105,8 @@ export interface CompletionRecord {
   beatTargetTime: boolean;
   hitMaxSpeedCap: boolean;
   subTaskCountSnapshot: number;
+  /** All the task's sub-tasks at completion, done or not. */
+  subTaskTotalSnapshot: number;
   wasQuickPicked: boolean;
   baseXP: number;
   timeXP: number;
@@ -145,6 +149,8 @@ export interface BossProjectHistoryEntry {
   taskId: string;
   taskTitleSnapshot: string;
   spawnedAtTimestamp: string;
+  /** The end of its last 168-hour window. */
+  expiresAtTimestamp: string;
   endedAtTimestamp: string;
   outcome: 'DEFEATED' | 'EXPIRED';
   /** Re-Roll Tokens spent on this Boss before it ended. */
@@ -181,6 +187,12 @@ export interface LifetimeStats {
   overflowXP: number;
   overflowCount: number;
   rustRecoveries: number;
+  /** Vacations that ended with the streak still standing (Guilt-Free Rest). */
+  vacationsKept: number;
+  /** Par times tightened after the hint and then beaten (Raising the Bar). */
+  parTightenWins: number;
+  /** Backups exported (Safe & Sound); export arrives in phase 5. */
+  backupsExported: number;
 }
 
 export interface Vacation {
@@ -240,10 +252,32 @@ export interface BossProjectState {
   rerollsThisBoss: number;
 }
 
+/** The five alert categories (§9), each on or off. */
+export interface NotificationToggles {
+  dailyNudge: boolean;
+  rustWarnings: boolean;
+  taskReminders: boolean;
+  bossAlerts: boolean;
+  /** Holds every alert inside quiet hours until they end. */
+  quietHours: boolean;
+}
+
 export interface Settings {
   theme: ThemeSetting;
   /** Set once the first-run flow is finished. */
   onboarded: boolean;
+  /** HH:MM, when the Daily XP Goal nudge fires if the goal is unmet. */
+  dailyNudgeTime: string;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+  notificationToggles: NotificationToggles;
+}
+
+/** An unlocked accomplishment (§2.8). Its definition lives in domain/achievements.ts. */
+export interface AchievementState {
+  unlockedAt: string;
+  /** Latched once its reward is given, so an undo and a redo never pay twice. */
+  rewardGranted: boolean;
 }
 
 export interface HabitualDoc {
@@ -256,5 +290,7 @@ export interface HabitualDoc {
   bossProjectState: BossProjectState;
   bossProjectHistory: BossProjectHistoryEntry[];
   activeTimer: ActiveTimer | null;
+  /** Unlocked achievements by id. */
+  achievements: Record<string, AchievementState>;
   settings: Settings;
 }

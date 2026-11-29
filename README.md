@@ -12,7 +12,7 @@
 
 Habitual turns chores, life admin and long-term maintenance into a slow, multi-year progression: skills that level up as you look after each part of life, a 250-level profile with 25 Milestone Ranks, a daily XP goal with a streak, and skills that rust gently when left alone. Everything stays on the phone: there are no accounts and no network calls.
 
-The full product spec is [`habitual_functional_build_guide.md`](habitual_functional_build_guide.md). This version covers its phases 1 to 3. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) lists what is built, what comes next, and the few places the app reads the guide differently.
+The full product spec is [`habitual_functional_build_guide.md`](habitual_functional_build_guide.md). This version covers its phases 1 to 4. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) lists what is built, what comes next, and the few places the app reads the guide differently.
 
 ## Features
 
@@ -33,9 +33,15 @@ The full product spec is [`habitual_functional_build_guide.md`](habitual_functio
 - **A daily XP goal and its streak.** A change to the goal starts the next day, so today's target stays fair.
 - **Streak Freezes** keep a streak through a missed day, **Vacation Days** pause it and the rust for a trip, and **weekly boosts** give one completion 1.75× XP. Freezes and Vacation Days are earned at streak milestones; boosts refill every Monday and grow with rank. A token earned at its cap becomes XP instead.
 - **Boss Projects.** About once a month, a neglected Hard chore becomes the week's Boss: beat it inside 168 hours for 2.5× XP, chip at its HP with its checklist, or spend a Re-Roll Token to draw another. Let it run out and nothing is lost but the hunt streak.
+- **138 achievements** in twelve categories and five rarities, from Day One to a thousand-day flame, with fourteen hidden feats to stumble on. Many unlock a Title to wear, and the rarer ones a Re-Roll Token.
 - **Skill rust, softly.** A skill left alone past its freshness window turns Rusty. Nothing earned is lost; any task in it polishes it again.
 - **Same-day Undo** reverses a completion exactly, and nothing can be logged for a day gone by.
 - **Days settle themselves.** Open the app after a week away and each missed day is worked out in order: streak, freezes, rust and all.
+
+### See the pattern
+
+- **Insights**: the year as a heatmap, XP by window, skill, effort and schedule, timer and speed figures, the days and hours you get things done, streak and rust survival, Boss records, badges by rarity, and your personal bests.
+- **Reminders that know the rules**: a nudge only while the goal is open (never on vacation), a warning when a skill has two days and then one before rust, a reminder on a task's due date, and a day's notice before a Boss runs out, all held until quiet hours end.
 
 ### Make it yours
 

@@ -10,6 +10,7 @@ import App from './App.svelte';
 import { t } from './i18n';
 import { announce } from './lib/announce';
 import { listenForLinks } from './platform/incoming';
+import { notifyBossSpawned, syncNotifications } from './platform/notifications';
 import { applyTheme } from './platform/theme';
 import { habitual } from './state/habitual.svelte';
 import { ui } from './state/ui.svelte';
@@ -28,7 +29,19 @@ async function start(): Promise<void> {
 
   // What happened while the app was closed: a streak kept by a freeze, a new week of boosts.
   habitual.onEvents(announce);
+  // Local notifications follow every change (build guide §9), a moment after it.
+  let syncing: ReturnType<typeof setTimeout> | undefined;
+  const sync = () => {
+    clearTimeout(syncing);
+    syncing = setTimeout(() => void syncNotifications(habitual.doc), 800);
+  };
+  habitual.onSaved(sync);
+  habitual.onEvents((events) => {
+    const spawned = events.find((e) => e.type === 'bossSpawned');
+    if (spawned && habitual.settings.notificationToggles.bossAlerts) void notifyBossSpawned(habitual.task(spawned.taskId)?.title ?? '');
+  });
   await habitual.start();
+  sync();
 
   // Android back: close overlays, then return to Today, then exit.
   void CapacitorApp.addListener('backButton', () => {
@@ -36,7 +49,10 @@ async function start(): Promise<void> {
     if (!ui.back()) void CapacitorApp.exitApp();
   });
   // Coming back after a while may cross midnight.
-  void CapacitorApp.addListener('resume', () => void habitual.tick());
+  void CapacitorApp.addListener('resume', () => {
+    void habitual.tick();
+    sync();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void habitual.tick();
   });

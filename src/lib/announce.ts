@@ -18,6 +18,15 @@ const TOKEN_KEY = { streakFreezes: 'token.freeze', vacationDays: 'token.vacation
 
 /** The one line worth saying about a batch of events, and whether it deserves confetti. */
 export function headline(events: readonly EngineEvent[]): { message: string; celebrate: boolean } | null {
+  const feats = events.filter((e): e is Extract<EngineEvent, { type: 'achievement' }> => e.type === 'achievement');
+  const featLine = feats.length === 1 ? t('event.feat', { title: feats[0]!.achievement.title }) : feats.length > 1 ? t('event.feats', { count: feats.length, title: feats[0]!.achievement.title }) : '';
+  const grand = feats.some((e) => e.achievement.tier !== 'BRONZE');
+  const rest = headlineWithoutFeats(events);
+  if (featLine) return { message: rest ? `${rest.message} ${featLine}` : featLine, celebrate: grand || !!rest?.celebrate };
+  return rest;
+}
+
+function headlineWithoutFeats(events: readonly EngineEvent[]): { message: string; celebrate: boolean } | null {
   const find = <K extends EngineEvent['type']>(type: K) => events.find((e): e is Extract<EngineEvent, { type: K }> => e.type === type);
   const defeated = find('bossDefeated');
   if (defeated) return { message: t('event.bossDefeated', { title: habitual.task(defeated.taskId)?.title ?? '' }), celebrate: true };

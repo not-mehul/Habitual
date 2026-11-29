@@ -4,7 +4,7 @@
   import { boostBlock } from '../domain/engine';
   import { BASE_XP, BOOST_MULTIPLIER, maxSpeedBonus } from '../domain/progression';
   import { skillIcon } from '../domain/icons';
-  import { shortDate, t } from '../i18n';
+  import { shortDate, t, timeOfDay } from '../i18n';
   import { check, fail, startTimer, toggleBoost } from '../lib/actions';
   import { isBossTask } from '../domain/boss';
   import { parSuggestion } from '../domain/timer';
@@ -48,6 +48,7 @@
         <div><dt class="t-field-label">{t('task.skill')}</dt><dd><Icon name={skillIcon(skill.icon)} size={14} /> {skill.name}</dd></div>
       {/if}
       <div><dt class="t-field-label">{t('task.effort')}</dt><dd>{tierLabel(task.effortTier)} · {BASE_XP[task.effortTier]} XP</dd></div>
+      {#if task.reminderTime}<div><dt class="t-field-label">{t('form.reminder')}</dt><dd id="taskReminder">{timeOfDay(`2026-01-01T${task.reminderTime}:00`)}</dd></div>{/if}
       <div><dt class="t-field-label">{t('task.schedule')}</dt><dd>{scheduleLabel(task)}{#if task.nextDueDate}&#32;·&#32;{dueLabel(task.nextDueDate, habitual.today)}{/if}</dd></div>
       <div>
         <dt class="t-field-label">{t('task.timeXP')}</dt>

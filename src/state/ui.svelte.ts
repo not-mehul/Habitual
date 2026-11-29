@@ -2,7 +2,7 @@
 
 import { NO_FILTER, type EnergyFilter } from '../domain/filters';
 
-export type Tab = 'today' | 'tasks' | 'skills' | 'profile' | 'settings';
+export type Tab = 'today' | 'tasks' | 'skills' | 'insights' | 'profile' | 'settings';
 export type ToastKind = 'success' | 'error' | 'info' | 'celebrate';
 
 export interface ToastAction {
@@ -58,6 +58,7 @@ class UiState {
   /** Today's Energy Filter, kept while moving between tabs. */
   energy = $state.raw<EnergyFilter>(NO_FILTER);
   catalogOpen = $state(false);
+  badgesOpen = $state(false);
   /** A skill just made from inside the task form, for the form to pick. */
   newSkillId = $state<string | null>(null);
   toast = $state.raw<Toast | null>(null);

@@ -5,7 +5,7 @@ import { onboard } from './helpers';
 // Accessibility: axe finds no WCAG 2.1 A/AA problems on each tab, and with
 // text at 200% (WCAG 1.4.4) nothing is wider than a phone screen.
 
-const TABS = ['#tab-today', '#tab-tasks', '#tab-skills', '#tab-profile'];
+const TABS = ['#tab-today', '#tab-tasks', '#tab-skills', '#tab-insights', '#tab-profile'];
 
 async function axe(page: Page, where: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -28,6 +28,9 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.click(tab);
       await axe(page, tab);
     }
+    await page.click('#openBadges');
+    await axe(page, 'badge cabinet');
+    await page.keyboard.press('Escape');
     await page.click('#openSettings');
     await axe(page, 'settings');
   });

@@ -28,6 +28,7 @@
     { id: 'today', key: 'tabs.today', icon: todayIcon },
     { id: 'tasks', key: 'tabs.tasks', icon: tasksIcon },
     { id: 'skills', key: 'tabs.skills', icon: skillsIcon },
+    { id: 'insights', key: 'tabs.insights', icon: insightsIcon },
     { id: 'profile', key: 'tabs.profile', icon: profileIcon },
   ];
   const tabs = $derived(
@@ -63,6 +64,7 @@
 {#snippet todayIcon()}<Icon name="sunrise" size={22} />{/snippet}
 {#snippet tasksIcon()}<Icon name="list" size={22} />{/snippet}
 {#snippet skillsIcon()}<Icon name="award" size={22} />{/snippet}
+{#snippet insightsIcon()}<Icon name="chart" size={22} />{/snippet}
 {#snippet profileIcon()}<Icon name="crown" size={22} />{/snippet}
 
 <div class="glow-layer" aria-hidden="true">
@@ -122,6 +124,8 @@
         <TasksView />
       {:else if ui.tab === 'skills'}
         <SkillsView />
+      {:else if ui.tab === 'insights'}
+        {#await import('./components/InsightsView.svelte') then { default: InsightsView }}<InsightsView />{/await}
       {:else if ui.tab === 'profile'}
         <ProfileView />
       {:else}
@@ -136,6 +140,7 @@
     {#if ui.completing}<CompleteSheet taskId={ui.completing} />{/if}
     {#if ui.catalogOpen}<CatalogSheet />{/if}
     {#if ui.timerOpen}<TimerSheet />{/if}
+    {#if ui.badgesOpen}{#await import('./components/BadgesSheet.svelte') then { default: BadgesSheet }}<BadgesSheet />{/await}{/if}
   {/if}
 </div>
 

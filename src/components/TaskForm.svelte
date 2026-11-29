@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   // Making a task is a step flow, one question at a time (style.md §8.7);
   // editing one is a single form with the same fields.
-  import { Select } from 'dusk-dawn';
+  import { Select, TimeField } from 'dusk-dawn';
   import { localDate } from '../domain/dates';
   import { newId } from '../domain/doc';
   import type { TaskInput } from '../domain/engine';
@@ -45,6 +45,7 @@
   let notes = $state(editing?.notes ?? '');
   let subTasks = $state<SubTask[]>(editing ? editing.subTasks.map((s) => ({ ...s })) : []);
   let newSub = $state('');
+  let reminder = $state<string | null>(editing?.reminderTime ?? null);
 
   const MODES: { id: ScheduleMode; key: MessageKey; hint: MessageKey }[] = [
     { id: 'ROLLING', key: 'mode.rolling', hint: 'mode.rollingHint' },
@@ -98,6 +99,7 @@
       scheduleRule,
       startDate: mode === 'ROLLING' || mode === 'ONE_OFF' ? startDate : null,
       subTasks,
+      reminderTime: reminder,
     };
   }
 
@@ -300,6 +302,20 @@
       <button type="button" class="btn btn-muted" disabled={!newSub.trim()} onclick={addSub}>{t('action.add')}</button>
     </div>
   </div>
+  {#if mode !== 'REPEATABLE_ANYTIME'}
+    <div class="field">
+      <span class="t-field-label" id="reminderLabel">{t('form.reminder')}</span>
+      {#if reminder}
+        <div class="sub-add">
+          <TimeField id="reminderTime" value={reminder} label={t('form.reminder')} onchange={(v: string) => (reminder = v)} />
+          <button type="button" class="btn btn-muted" onclick={() => (reminder = null)}>{t('action.remove')}</button>
+        </div>
+      {:else}
+        <button type="button" class="btn btn-muted" id="addReminder" onclick={() => (reminder = '09:00')}>{t('form.addReminder')}</button>
+      {/if}
+      <p class="field-hint">{t('form.reminderHint')}</p>
+    </div>
+  {/if}
   <div class="field">
     <label class="t-field-label" for="taskNotes">{t('form.notes')}</label>
     <textarea class="textarea" id="taskNotes" bind:value={notes} rows="3" placeholder={t('form.notesPlaceholder')}></textarea>

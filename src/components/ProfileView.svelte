@@ -2,7 +2,9 @@
   // The profile: level and Milestone Rank, the streak record, tokens, the
   // Daily XP Goal, Vacation Mode, titles and the rank ladder.
   import { countUp } from 'dusk-dawn';
-  import { ERAS, nextRank, profileProgress, rankForLevel, rankName, RANKS, titleInfo } from '../domain/progression';
+  import { ERAS, nextRank, profileProgress, rankForLevel, rankName, RANKS } from '../domain/progression';
+  import { titleInfo } from '../domain/titles';
+  import { ACHIEVEMENTS } from '../domain/achievements';
   import { TOKEN_CAPS } from '../domain/engine';
   import { MAX_DAILY_GOAL, MIN_DAILY_GOAL } from '../domain/doc';
   import { longDate, n, t } from '../i18n';
@@ -159,6 +161,13 @@
     {/if}
   </div>
 
+  <h3 class="list-head">{t('badges.title')}</h3>
+  <button type="button" class="panel settings-row badge-open dd-pressable" id="openBadges" onclick={() => (ui.badgesOpen = true)}>
+    <span class="settings-row-icon"><Icon name="award" /></span>
+    <span class="settings-row-text"><span class="settings-row-title">{t('badges.open')}</span><span class="settings-row-hint">{t('badges.count', { unlocked: Object.keys(habitual.doc.achievements).length, total: ACHIEVEMENTS.length })}</span></span>
+    <Icon name="chevronRight" class="settings-row-chevron" />
+  </button>
+
   <h3 class="list-head">{t('titles.title')}</h3>
   <div class="chip-row" role="radiogroup" aria-label={t('titles.title')}>
     <button type="button" class="chip" role="radio" aria-checked={p.equippedTitleId === null} onclick={() => void habitual.equipTitle(null)}>{t('titles.none')}</button>
@@ -166,7 +175,7 @@
       <button type="button" class="chip" role="radio" aria-checked={p.equippedTitleId === info.id} title={info.source} onclick={() => void habitual.equipTitle(info.id)}>{info.name}</button>
     {/each}
   </div>
-  <p class="field-hint">{t('titles.hint')}</p>
+  <p class="field-hint">{t('titles.hintFeats')}</p>
 
   <button type="button" class="list-head list-toggle" aria-expanded={ladderOpen} onclick={() => (ladderOpen = !ladderOpen)}>
     {t('ranks.title')} <span class="badge">{p.highestRankReached} / {RANKS.length}</span>

@@ -30,6 +30,11 @@ src/
     timer.ts       The persistent stopwatch and its live readings (§8.2.1).
     boss.ts        The Boss Project engine: roll, draw, expiry, victory, re-roll (§7).
     filters.ts     The Energy Filter and Quick Pick (§8.2.3–4).
+    facts.ts       Everything the achievements and analytics count, in one pass.
+    achievements.ts The 138 accomplishments, each a target over one fact (§10).
+    titles.ts      Rank and achievement titles (§3.4).
+    analytics.ts   The analytics suite (§11).
+    notifications.ts The notification plan, with quiet hours (§9).
     engine.ts      Every change: completing, undo, the day-boundary reconciler,
                    boosts, the goal guardrail, vacation, skills, tasks (§5, §6, §8).
     doc.ts         The empty document, reading a stored one, and the XP audit.
@@ -40,7 +45,8 @@ src/
   lib/           Labels, toasts for engine events, shared actions, delight.
   components/    The screens: Today, Tasks, Skills, Profile, Settings, the
                  first run, sheets and forms.
-  platform/      Theme, habitual:// links (links.ts is the suite's shared file).
+  platform/      Theme, habitual:// links (links.ts is the suite's shared file),
+                 and the notification sync (@capacitor/local-notifications).
   i18n/          Every string, in en.ts. Another language is a new file with the same keys.
 tests/unit/      The engine, schedules, curves, the catalog, the document, links.
 tests/e2e/       Playwright.
@@ -58,16 +64,17 @@ Completions are append-only: Undo marks a record, never removes it. Each record 
 
 ## Scope of this version
 
-The guide's roadmap has five phases. This version is **phases 1 to 3**:
+The guide's roadmap has five phases. This version is **phases 1 to 4**:
 
 - Phase 1: the data model and storage, the 14-domain catalog with cherry-picked onboarding and full custom skills and tasks, archiving, all four schedule modes with checklists, every XP formula including duration and speed bonus, both level curves with all 25 ranks, Paragon tiers, the ten Mastery Tiers, Prestige Stars and the title picker.
 - Phase 2: the multi-day reconciler, the Daily XP Goal and its next-day guardrail, Streak Freezes, Vacation Mode with early refunds, token caps and overflow XP, skill rust and the zero-rust streak, weekly boosts from 2 to 7 a week, and exact same-day Undo with no retroactive logging.
 
 - Phase 3: the persistent timer (one at a time, worked out from timestamps so it survives a restart), with a count-up display for duration and plain tasks and a par countdown with the live Speed Bonus and a penalty-free overtime for Beat the Clock; the minimum-time guardrail and the tighter-par suggestion after three runs at the cap; the Energy Filter and Quick Pick on Today; and the Boss Project engine: the weekly roll on the anti-drought curve, the weighted draw of neglected Hard tasks, the 168-hour window, Boss HP from the checklist, 2.5× XP on victory, hunt streaks, two- and four-week cooldowns, Re-Roll Tokens, and Undo of a victory.
 
-Still to come, in the guide's order:
+- Phase 4: the notification sync, which cancels and reschedules every local notification a moment after any change (the daily nudge for a week ahead, skipped once the goal is met and on vacation days; rust warnings at two days and one day left, moved past vacation days; task reminders on their due date; the Boss spawn alert and its 24-hour warning; quiet hours deferring anything inside them), with all five categories switchable in Settings; the achievement engine, with every accomplishment in the guide's tables in 12 categories and 5 rarities, hidden feats masked until found, Titles added to the picker and Re-Roll Tokens latched; the badge cabinet; and Insights: the year's heatmap, XP by window and rolling average, by skill, effort and schedule, timer and speed telemetry, the weekday and time-of-day patterns, the most done and most boosted tasks, streak, rust and token survival, Boss and badge telemetry, and the personal records.
 
-- Phase 4: notifications, the 134 achievements and their titles, and the analytics suite.
+Still to come:
+
 - Phase 5: JSON export and SHA-256-checked import, and clock-tamper safeguards. Until then, Android's own Auto Backup keeps `habitual.json`.
 
 ## Where Habitual reads the guide differently
@@ -91,6 +98,18 @@ Each of these is a judgement call, made where the guide is silent, ambiguous or 
 15. **A re-rolled Boss keeps its first spawn time** for its history and time-to-defeat; only its 168-hour window starts again.
 16. **Quick Pick's lean**: +1 weight for overdue, +0.75 for due today, +0.75 for a skill At Risk or Rusty, over a base of 1. It draws from Today's overdue, due and any-time lists as filtered, and "Pick another" avoids the last pick.
 17. **The timer works on any task**, so plain chores count towards timer hours; an untimed duration task can still be completed with its minutes entered by hand.
+
+18. **There are 138 achievements.** The guide says 134 plus 14 hidden, but its tables list 138, 14 of them hidden; the app ships exactly the tables.
+19. **Unlocked stays unlocked.** An undo never takes a badge back, and its reward is latched, so a redo never pays twice.
+20. **Feats count today as it stands**: Day One unlocks the moment the goal is met, and streak feats use the live streak. Bullseye waits for the day to end, since it needs the day's final total.
+21. **Notification settings live in the app's settings** rather than the profile. The five categories are the nudge, rust warnings, task reminders, Boss alerts, and quiet hours. Defaults: nudge at 19:00, quiet from 22:00 to 07:00, rust warnings at 09:00.
+22. **Alarms are inexact.** An exact alarm would make Android open its "Alarms & reminders" screen on every sync; a nudge a few minutes late does no harm.
+23. **The Boss spawn alert is sent as it spawns**, which is always while the app is open (spawns happen when it settles the week); its 24-hour warning is scheduled.
+24. **Seasons** for Four Seasons are the northern meteorological ones: December–February, March–May, June–August, September–November.
+25. **Full Battery Drain** is checked as it happens: on a Monday to Wednesday, every boost of the week spent on a completion.
+26. **The heatmap** covers 53 weeks, with "below goal" as the lightest step of its single amber ramp (validated in both themes). The goal rate leaves vacation days out, and counts today only once its goal is met.
+27. **Time to defeat a Boss** runs from its first spawn, so a re-roll doesn't reset it.
+28. **Safe & Sound** can't unlock until backup export arrives in phase 5.
 
 ## Android
 

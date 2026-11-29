@@ -19,10 +19,8 @@ import {
   PAR_HINT_RUNS,
   paragonTier,
   profileLevel,
-  rankTitleId,
   RANKS,
   skillLevel,
-  titleInfo,
   type Rank,
   type XPResult,
 } from './progression';
@@ -44,6 +42,9 @@ import type {
   UserProfile,
 } from './types';
 import { CATALOG } from './catalog';
+import { rankTitleId, titleInfo } from './titles';
+import { ACHIEVEMENTS, achievementTitleId, progressOf, type Achievement } from './achievements';
+import { facts } from './facts';
 import { bossCandidates, defeatBoss, isBossTask, rerollBoss, settleBoss, type BossEvent, type Random } from './boss';
 import { elapsedSeconds, pauseTimer, resumeTimer, startTimer } from './timer';
 
@@ -70,6 +71,7 @@ export type EngineEvent =
   | { type: 'bossDefeated'; taskId: string; hours: number }
   | { type: 'tooFastForSpeedBonus'; taskId: string }
   | { type: 'parHint'; taskId: string }
+  | { type: 'achievement'; achievement: Achievement }
   | BossEvent;
 
 export interface Result<T = undefined> {
@@ -355,7 +357,7 @@ export function reconcile(doc: HabitualDoc, now: Date, random: Random = noLuck):
       // 5. Advance.
       p = { ...p, lastEvaluatedDate: day };
       if (p.vacation.isActive && p.vacation.endDate && day >= p.vacation.endDate) {
-        p = { ...p, vacation: { isActive: false, startDate: null, endDate: null } };
+        p = { ...p, vacation: { isActive: false, startDate: null, endDate: null }, stats: { ...p.stats, vacationsKept: p.stats.vacationsKept + (p.currentStreak > 0 ? 1 : 0) } };
         events.push({ type: 'vacationEnded' });
       }
     }
@@ -452,6 +454,7 @@ export function completeTask(doc: HabitualDoc, taskId: string, options: Complete
     beatTargetTime: xp.beatTargetTime,
     hitMaxSpeedCap: xp.hitMaxSpeedCap,
     subTaskCountSnapshot: task.subTasks.filter((s) => s.isCompleted).length,
+    subTaskTotalSnapshot: task.subTasks.length,
     wasQuickPicked: !!options.quickPicked,
     baseXP: xp.baseXP,
     timeXP: xp.timeXP,
@@ -478,8 +481,11 @@ export function completeTask(doc: HabitualDoc, taskId: string, options: Complete
   if (xp.tooFastForSpeedBonus) events.push({ type: 'tooFastForSpeedBonus', taskId: task.id });
   const oneOff = task.scheduleMode === 'ONE_OFF';
   const speedRuns = timeMode === 'SPEED_BONUS' && timerUsed ? (xp.hitMaxSpeedCap ? cfg.consecutiveMaxSpeedRuns + 1 : 0) : cfg.consecutiveMaxSpeedRuns;
+  // A tightened par beaten on the timer counts for Raising the Bar.
+  const tightenedWin = !!task.parTightened && xp.beatTargetTime;
   const nextTask: Task = {
     ...task,
+    ...(tightenedWin ? { parTightened: false } : {}),
     nextDueDate: oneOff ? task.nextDueDate : dueDateAfterCompletion(task, today),
     isArchived: oneOff,
     lastCompletedDate: today,
@@ -515,7 +521,11 @@ export function completeTask(doc: HabitualDoc, taskId: string, options: Complete
     ...before,
     totalProfileXP: before.totalProfileXP + xp.total,
     firstActivityDate: before.firstActivityDate ?? today,
-    stats: clearedRust ? { ...before.stats, rustRecoveries: before.stats.rustRecoveries + 1 } : before.stats,
+    stats: {
+      ...before.stats,
+      rustRecoveries: before.stats.rustRecoveries + (clearedRust ? 1 : 0),
+      parTightenWins: before.stats.parTightenWins + (tightenedWin ? 1 : 0),
+    },
   };
   p = touch(settleRanks(p, events), now);
   withLevelEvents(before, p, events);
@@ -856,7 +866,12 @@ export interface TaskInput {
   /** First due date for ROLLING and ONE_OFF (and the earliest for FIXED). */
   startDate: LocalDate | null;
   subTasks: SubTask[];
+  /** HH:MM for a reminder on the due date; never for an any-time task. */
+  reminderTime?: string | null;
 }
+
+const reminderFor = (input: TaskInput) =>
+  input.scheduleMode === 'REPEATABLE_ANYTIME' || !input.reminderTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.reminderTime) ? null : input.reminderTime;
 
 function cleanTime(cfg: TaskInput['timeXPConfig']): TimeXPConfig {
   const minutes = (n: number | null, lo: number) => (n === null || !Number.isFinite(n) ? null : Math.max(lo, Math.round(n)));
@@ -883,7 +898,7 @@ function makeTask(input: TaskInput, catalogKey: string | null, now: Date): Task 
     scheduleMode: input.scheduleMode,
     scheduleRule: input.scheduleRule,
     nextDueDate: initialDueDate(input.scheduleMode, input.scheduleRule, today, input.startDate && input.startDate >= today ? input.startDate : null),
-    reminderTime: null,
+    reminderTime: reminderFor(input),
     isBoostedThisWeek: false,
     boostWeek: null,
     subTasks: input.subTasks.filter((s) => s.title.trim()).map((s) => ({ ...s, title: s.title.trim() })),
@@ -920,6 +935,7 @@ export function updateTask(doc: HabitualDoc, id: string, input: TaskInput, now: 
     scheduleMode: input.scheduleMode,
     scheduleRule: input.scheduleRule,
     nextDueDate,
+    reminderTime: reminderFor(input),
     subTasks: input.subTasks.filter((s) => s.title.trim()).map((s) => ({ ...s, title: s.title.trim() })),
   };
   const events: EngineEvent[] = [];
@@ -1066,7 +1082,10 @@ export function tightenPar(doc: HabitualDoc, taskId: string, minutes: number): R
   if (!task) throw new RuleError('not-found');
   const targetMinutes = Math.max(2, Math.round(minutes));
   return {
-    doc: { ...doc, tasks: doc.tasks.map((t) => (t.id === taskId ? { ...t, timeXPConfig: { ...t.timeXPConfig, targetMinutes, consecutiveMaxSpeedRuns: 0 } } : t)) },
+    doc: {
+      ...doc,
+      tasks: doc.tasks.map((t) => (t.id === taskId ? { ...t, parTightened: true, timeXPConfig: { ...t.timeXPConfig, targetMinutes, consecutiveMaxSpeedRuns: 0 } } : t)),
+    },
     events: [],
     value: undefined,
   };
@@ -1083,3 +1102,36 @@ export function rerollBossProject(doc: HabitualDoc, now: Date, random: Random = 
 
 /** Hard tasks a Boss could take, for the "tag a Hard task" banner. */
 export const hasBossCandidates = (doc: HabitualDoc) => bossCandidates(doc).length > 0;
+
+// ---------- achievements (§10) ----------
+
+/**
+ * Unlocks every achievement whose target has been reached, granting its
+ * Title and Re-Roll Token once (the reward is latched, so an undo and a
+ * redo never pay twice). Run after every change; a no-op returns the same
+ * document.
+ */
+export function settleAchievements(doc: HabitualDoc, now: Date): Result<Achievement[]> {
+  const locked = ACHIEVEMENTS.filter((a) => !doc.achievements[a.id]);
+  if (!locked.length) return { doc, events: [], value: [] };
+  const f = facts(doc, now);
+  const reached = locked.filter((a) => progressOf(a, f) >= a.target);
+  if (!reached.length) return { doc, events: [], value: [] };
+
+  const events: EngineEvent[] = [];
+  const achievements = { ...doc.achievements };
+  let p = doc.profile;
+  for (const a of reached) {
+    events.push({ type: 'achievement', achievement: a });
+    achievements[a.id] = { unlockedAt: iso(now), rewardGranted: true };
+    if (a.rewardTitle) {
+      const id = achievementTitleId(a);
+      if (!p.unlockedTitleIds.includes(id)) p = { ...p, unlockedTitleIds: [...p.unlockedTitleIds, id] };
+    }
+    if (a.rewardReroll) p = grant(p, 'rerollTokens', 1, events);
+  }
+  const before = p;
+  p = settleRanks(p, events);
+  withLevelEvents(before, p, events);
+  return { doc: { ...doc, achievements, profile: p }, events, value: reached };
+}
