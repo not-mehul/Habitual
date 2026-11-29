@@ -1,0 +1,221 @@
+// ============================================================
+// The data model (build guide §2). Everything Habitual keeps is one
+// document of these records, written to the app's private storage.
+// ============================================================
+
+import type { IsoWeek, LocalDate } from './dates';
+
+export type EffortTier = 'EASY' | 'MEDIUM' | 'HARD';
+export type TimeXPMode = 'DURATION_ADDITIVE' | 'DURATION_ONLY' | 'SPEED_BONUS';
+export type ScheduleMode = 'FIXED' | 'ROLLING' | 'REPEATABLE_ANYTIME' | 'ONE_OFF';
+export type RustStatus = 'ACTIVE' | 'AT_RISK' | 'RUSTY';
+export type DayOutcome = 'GOAL_MET' | 'STREAK_FROZEN' | 'VACATION' | 'MISSED';
+export type ThemeSetting = 'system' | 'light' | 'dark';
+
+/**
+ * When a FIXED task falls due (§8.1). Day of month 29–31 is clamped to the
+ * month's last day, so 31 means "the end of the month".
+ */
+export type FixedRule =
+  | { kind: 'daily' }
+  /** On these weekdays, 0 = Sunday … 6 = Saturday. */
+  | { kind: 'weekdays'; days: number[] }
+  /** Every `interval` weeks on `day`, counted from the week of `anchor`. */
+  | { kind: 'weeks'; interval: number; day: number; anchor: LocalDate }
+  /** On `day` every `interval` months, counted from `anchor`'s month (yearly is 12). */
+  | { kind: 'monthly'; day: number; interval: number; anchor: LocalDate };
+
+export type ScheduleRule = FixedRule | { kind: 'rolling'; days: number };
+
+export interface SubTask {
+  id: string;
+  title: string;
+  isCompleted: boolean;
+}
+
+export interface TimeXPConfig {
+  enabled: boolean;
+  mode: TimeXPMode;
+  /** For the Energy Filter, and the minutes an untimed DURATION_* completion is credited with. */
+  estimatedMinutes: number | null;
+  /** Par time for SPEED_BONUS, at least 2 minutes. */
+  targetMinutes: number | null;
+  consecutiveMaxSpeedRuns: number;
+}
+
+export interface Skill {
+  id: string;
+  /** The starter catalog domain it came from, or null if built by hand. */
+  templateKey: string | null;
+  name: string;
+  /** An icon name from domain/icons.ts. */
+  icon: string;
+  isTemplate: boolean;
+  isArchived: boolean;
+  totalSkillXP: number;
+  /** Days without a completion before it turns Rusty, 3–30. */
+  freshnessWindowDays: number;
+  rustStatus: RustStatus;
+  lastActivityDate: LocalDate;
+  pausedRustDaysAccrued: number;
+  createdAt: string;
+}
+
+export interface Task {
+  id: string;
+  skillId: string;
+  /** The starter catalog task it came from, so "Add from catalog" doesn't offer it twice. */
+  catalogKey: string | null;
+  title: string;
+  notes: string;
+  effortTier: EffortTier;
+  timeXPConfig: TimeXPConfig;
+  scheduleMode: ScheduleMode;
+  scheduleRule: ScheduleRule | null;
+  nextDueDate: LocalDate | null;
+  /** HH:MM, for the task reminder (notifications arrive in a later phase). */
+  reminderTime: string | null;
+  isBoostedThisWeek: boolean;
+  /** The ISO week the boost was applied in, so a refund is only given within it. */
+  boostWeek: IsoWeek | null;
+  subTasks: SubTask[];
+  isArchived: boolean;
+  lastCompletedDate: LocalDate | null;
+  createdAt: string;
+}
+
+/** One completion, append-only (§2.6). Undo marks it, never removes it. */
+export interface CompletionRecord {
+  id: string;
+  taskId: string;
+  skillId: string;
+  /** Snapshot of the task's title, so history reads well after a rename. */
+  taskTitleSnapshot: string;
+  completedAtTimestamp: string;
+  localDate: LocalDate;
+  effortTierSnapshot: EffortTier;
+  scheduleModeSnapshot: ScheduleMode;
+  timeXPModeSnapshot: TimeXPMode | 'NONE';
+  durationSecondsLogged: number;
+  /** True when the seconds came from the built-in timer rather than an estimate. */
+  timerUsed: boolean;
+  targetMinutesSnapshot: number | null;
+  beatTargetTime: boolean;
+  hitMaxSpeedCap: boolean;
+  subTaskCountSnapshot: number;
+  wasQuickPicked: boolean;
+  baseXP: number;
+  timeXP: number;
+  multiplierApplied: number;
+  totalXPAwarded: number;
+  wasBoosted: boolean;
+  wasBossProject: boolean;
+  clearedSkillRust: boolean;
+  // What the completion changed, for an exact undo (§8.3).
+  previousDueDateSnapshot: LocalDate | null;
+  previousSkillLastActivityDate: LocalDate | null;
+  previousSkillRustStatus: RustStatus;
+  previousSkillRustDays: number;
+  previousTaskLastCompletedDate: LocalDate | null;
+  previousTaskArchived: boolean;
+  previousSubTasks: SubTask[];
+  previousConsecutiveMaxSpeedRuns: number;
+  isUndone: boolean;
+}
+
+export interface DailySummary {
+  date: LocalDate;
+  xpEarned: number;
+  dailyGoalTarget: number;
+  tasksCompleted: number;
+  minutesLogged: number;
+  dayOutcome: DayOutcome;
+  rustySkillCountAtEndOfDay: number;
+  distinctSkillsUsedCount: number;
+}
+
+export interface Tokens {
+  streakFreezes: number;
+  vacationDays: number;
+  rerollTokens: number;
+}
+
+/** Lifetime counters for the analytics suite (§11) that the ledger alone can't recover. */
+export interface LifetimeStats {
+  streakFreezesEarned: number;
+  streakFreezesUsed: number;
+  vacationDaysEarned: number;
+  vacationDaysTaken: number;
+  rerollTokensEarned: number;
+  overflowXP: number;
+  overflowCount: number;
+  rustRecoveries: number;
+}
+
+export interface Vacation {
+  isActive: boolean;
+  startDate: LocalDate | null;
+  endDate: LocalDate | null;
+}
+
+export interface UserProfile {
+  /** Lifetime XP: every non-undone completion plus overflow bonuses. */
+  totalProfileXP: number;
+  /** XP from token overflow (§5.2), which belongs to no skill or completion. */
+  bonusXP: number;
+  /** The highest Milestone Rank ever reached (1–25); its rewards are latched. */
+  highestRankReached: number;
+  /** Paragon tiers past Level 250 whose reward was granted. */
+  paragonTiersRewarded: number;
+  equippedTitleId: string | null;
+  unlockedTitleIds: string[];
+  activeDailyXPGoal: number;
+  pendingDailyXPGoal: number | null;
+  /** The first date the pending goal applies to (the day after it was set). */
+  pendingDailyXPGoalFrom: LocalDate | null;
+  currentStreak: number;
+  longestStreak: number;
+  totalGoalMetDays: number;
+  /** True once the onboarding Streak Freeze for a first 3-day streak was given. */
+  firstStreakFreezeGranted: boolean;
+  currentZeroRustStreak: number;
+  longestZeroRustStreak: number;
+  currentBossWinStreak: number;
+  longestBossWinStreak: number;
+  firstActivityDate: LocalDate | null;
+  lastEvaluatedDate: LocalDate | null;
+  lastActiveTimestamp: string | null;
+  tokens: Tokens;
+  weeklyBoosts: { remaining: number; lastResetWeek: IsoWeek | null };
+  vacation: Vacation;
+  stats: LifetimeStats;
+}
+
+/** Boss Projects arrive in phase 3; the state is kept now so the save format stays put. */
+export interface BossProjectState {
+  status: 'IDLE' | 'ACTIVE' | 'COOLDOWN';
+  activeTaskId: string | null;
+  spawnedAtTimestamp: string | null;
+  expiresAtTimestamp: string | null;
+  cooldownUntilWeek: IsoWeek | null;
+  dryWeeksCount: number;
+  rejectedTaskIds: string[];
+  lastRollWeek: IsoWeek | null;
+}
+
+export interface Settings {
+  theme: ThemeSetting;
+  /** Set once the first-run flow is finished. */
+  onboarded: boolean;
+}
+
+export interface HabitualDoc {
+  schemaVersion: number;
+  profile: UserProfile;
+  skills: Skill[];
+  tasks: Task[];
+  completions: CompletionRecord[];
+  dailySummaries: DailySummary[];
+  bossProjectState: BossProjectState;
+  settings: Settings;
+}

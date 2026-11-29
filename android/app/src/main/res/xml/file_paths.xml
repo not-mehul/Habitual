@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capacitor's FileProvider needs a paths file. Habitual shares nothing yet;
+     the backup export of a later version will write to the cache. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="exports" path="." />
+</paths>

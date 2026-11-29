@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <!-- Master icon. `npm run icons` renders every launcher asset from this file.
+       #backdrop and #frame are the tile shared by the Dusk & Dawn apps; #mark is
+       Habitual's day: the daily goal's ring, three quarters met, around a tick.
+       The adaptive icon uses #mark alone over drawable/ic_launcher_background.xml,
+       and the themed icon the same shapes in white, with the ring's track faint. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A1612"/>
+      <stop offset="1" stop-color="#0C0A08"/>
+    </linearGradient>
+  </defs>
+  <rect id="backdrop" width="108" height="108" rx="20.25" fill="url(#bg)"/>
+  <path id="frame" d="M14,27 V18 A4,4 0 0 1 18,14 H27 M94,81 V90 A4,4 0 0 1 90,94 H81" fill="none" stroke="#D4A574" stroke-opacity="0.7" stroke-width="2.4" stroke-linecap="round"/>
+  <g transform="translate(54 54) scale(1.22) translate(-54 -54)">
+  <g id="mark">
+    <circle cx="54" cy="54" r="24" fill="none" stroke="#3A332C" stroke-width="5.6" data-track=""/>
+    <path d="M54,30 A24,24 0 1 1 30,54" fill="none" stroke="#D4A574" stroke-width="5.6" stroke-linecap="round"/>
+    <circle cx="30" cy="54" r="3.30" fill="#FCD34D" data-dot=""/>
+    <path d="M44.5,54.5 L51,61 L64,47.5" fill="none" stroke="#F5ECD9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+</svg>

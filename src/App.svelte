@@ -1,0 +1,151 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { IconTabs, Toast, konami, markStuck, play, secretTaps } from 'dusk-dawn';
+  import { longDate, t, type MessageKey } from './i18n';
+  import { applyTheme } from './platform/theme';
+  import { habitual } from './state/habitual.svelte';
+  import { ui, type Tab } from './state/ui.svelte';
+  import { cheer, hatch } from './lib/delight';
+  import Icon from './components/ui/Icon.svelte';
+  import Modal from './components/ui/Modal.svelte';
+  import Onboarding from './components/Onboarding.svelte';
+  import TodayView from './components/TodayView.svelte';
+  import TasksView from './components/TasksView.svelte';
+  import SkillsView from './components/SkillsView.svelte';
+  import ProfileView from './components/ProfileView.svelte';
+  import SettingsView from './components/SettingsView.svelte';
+  import TaskSheet from './components/TaskSheet.svelte';
+  import TaskForm from './components/TaskForm.svelte';
+  import SkillSheet from './components/SkillSheet.svelte';
+  import SkillForm from './components/SkillForm.svelte';
+  import CompleteSheet from './components/CompleteSheet.svelte';
+  import CatalogSheet from './components/CatalogSheet.svelte';
+
+  type MainTab = Exclude<Tab, 'settings'>;
+  const TABS: { id: MainTab; key: MessageKey; icon: Snippet }[] = [
+    { id: 'today', key: 'tabs.today', icon: todayIcon },
+    { id: 'tasks', key: 'tabs.tasks', icon: tasksIcon },
+    { id: 'skills', key: 'tabs.skills', icon: skillsIcon },
+    { id: 'profile', key: 'tabs.profile', icon: profileIcon },
+  ];
+  const tabs = $derived(
+    TABS.map((tab) => ({
+      id: tab.id,
+      domId: `tab-${tab.id}`,
+      controls: `view-${tab.id}`,
+      label: t(tab.key),
+      icon: tab.icon,
+      badge: tab.id === 'today' && habitual.dueCount ? habitual.dueCount : undefined,
+    })),
+  );
+
+  $effect(() => applyTheme(habitual.settings.theme));
+
+  // Easter eggs (style.md §11.3). The Konami code ticks off every chore in
+  // spirit; seven taps on the title spin the level badges.
+  let titleWord = $state<HTMLElement>();
+  $effect(() =>
+    konami(() => {
+      play(titleWord, 'tada');
+      cheer(null, { count: 90, spread: 1.3, glyphs: ['✓'] });
+      hatch('konami', t('egg.konami'));
+    }),
+  );
+  function spinLevels() {
+    play(titleWord, 'jelly');
+    for (const [i, el] of [...document.querySelectorAll('.level-badge')].slice(0, 24).entries()) setTimeout(() => play(el, 'spin-once'), 40 * i);
+    hatch('title', t('egg.title'));
+  }
+</script>
+
+{#snippet todayIcon()}<Icon name="sunrise" size={22} />{/snippet}
+{#snippet tasksIcon()}<Icon name="list" size={22} />{/snippet}
+{#snippet skillsIcon()}<Icon name="award" size={22} />{/snippet}
+{#snippet profileIcon()}<Icon name="crown" size={22} />{/snippet}
+
+<div class="glow-layer" aria-hidden="true">
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+  <div class="glow glow-3"></div>
+</div>
+
+<div class="container">
+  {#if habitual.status === 'loading'}
+    <p class="visually-hidden" role="status">{t('status.loading')}</p>
+  {:else if habitual.status === 'failed'}
+    <p class="notice is-error" role="alert" id="storageNotice">{t('status.unavailable')}</p>
+  {:else if !habitual.settings.onboarded}
+    <Onboarding />
+  {:else}
+    {#snippet actions()}
+      <button type="button" class="btn-icon" id="openSettings" aria-label={t('tabs.settings')} title={t('tabs.settings')} onclick={() => ui.go('settings')}>
+        <Icon name="settings" size={20} />
+      </button>
+    {/snippet}
+
+    {#if ui.tab === 'settings'}
+      <header class="screen-header">
+        <button type="button" class="btn-icon screen-header-back" id="settingsBack" aria-label={t('action.back')} onclick={() => ui.closeSettings()}>
+          <Icon name="chevronLeft" size={22} />
+        </button>
+        <h1 class="screen-header-title">{t('tabs.settings')}</h1>
+      </header>
+    {:else if ui.tab === 'today'}
+      <header class="site-header">
+        <div class="site-title">
+          <p class="eyebrow">{longDate(habitual.today)}</p>
+          <h1 class="t-page-title" use:secretTaps={{ count: 7, onunlock: spinLevels }}><em class="title-word" bind:this={titleWord}>Habitual</em></h1>
+          <p class="t-tagline">{t('app.tagline')}</p>
+        </div>
+        <div class="screen-header-actions">{@render actions()}</div>
+      </header>
+    {:else}
+      <header class="screen-header">
+        <p class="screen-header-title"><em>Habitual</em></p>
+        <div class="screen-header-actions">{@render actions()}</div>
+      </header>
+    {/if}
+
+    {#if ui.tab !== 'settings'}
+      <nav class="app-tabs tab-bar-sticky" use:markStuck>
+        <IconTabs {tabs} value={ui.tab} label={t('tabs.sections')} onselect={(id) => ui.go(id)} />
+      </nav>
+    {/if}
+
+    <main>
+      {#if ui.tab === 'today'}
+        <TodayView />
+      {:else if ui.tab === 'tasks'}
+        <TasksView />
+      {:else if ui.tab === 'skills'}
+        <SkillsView />
+      {:else if ui.tab === 'profile'}
+        <ProfileView />
+      {:else}
+        <SettingsView />
+      {/if}
+    </main>
+
+    {#if ui.taskId}<TaskSheet taskId={ui.taskId} />{/if}
+    {#if ui.skillId}<SkillSheet skillId={ui.skillId} />{/if}
+    {#if ui.taskForm}<TaskForm state={ui.taskForm} />{/if}
+    {#if ui.skillForm}<SkillForm state={ui.skillForm} />{/if}
+    {#if ui.completing}<CompleteSheet taskId={ui.completing} />{/if}
+    {#if ui.catalogOpen}<CatalogSheet />{/if}
+  {/if}
+</div>
+
+{#if ui.confirmRequest}
+  {@const request = ui.confirmRequest}
+  <Modal title={request.title} closeLabel={t('action.close')} onclose={() => request.resolve(false)}>
+    <p class="t-body-small">{request.message}</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-muted" onclick={() => request.resolve(false)}>{t('action.cancel')}</button>
+      <button type="button" class="btn {request.danger ? 'btn-danger' : 'btn-primary'}" id="confirmAction" onclick={() => request.resolve(true)}>
+        {request.action}
+      </button>
+    </div>
+  </Modal>
+{/if}
+
+<Toast toast={ui.toast} onpause={() => ui.pauseToast()} onresume={() => ui.resumeToast()} onaction={() => ui.actOnToast()} />
