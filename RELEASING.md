@@ -6,6 +6,13 @@ Habitual ships as an APK you sideload; there is no Play listing. Publishing is a
 
 ## The signing key
 
+> **All the Dusk & Dawn apps share one signing key.** In Termux on your phone,
+> [`dd-signing`](https://github.com/not-mehul/dusk-dawn/blob/main/SIGNING.md) keeps it
+> and sets the four secrets below on every app's repository, after checking each
+> app's released APKs were signed with it: `dd-signing add not-mehul/Habitual`. It can
+> also re-run a failed release (`dd-signing rerun not-mehul/Habitual`) and check the
+> signed APK. The steps below are the same thing done by hand.
+
 > **Already installed a build you signed yourself?** Use that same keystore
 > below instead of making a new one, or the phone will refuse the update.
 
