@@ -8,6 +8,8 @@
 import { cleanRule } from './schedule';
 import { rankTitleId, RANKS } from './progression';
 import type {
+  ActiveTimer,
+  BossProjectHistoryEntry,
   BossProjectState,
   CompletionRecord,
   DailySummary,
@@ -73,12 +75,15 @@ export function emptyBoss(): BossProjectState {
   return {
     status: 'IDLE',
     activeTaskId: null,
+    firstSpawnedAtTimestamp: null,
     spawnedAtTimestamp: null,
     expiresAtTimestamp: null,
     cooldownUntilWeek: null,
     dryWeeksCount: 0,
     rejectedTaskIds: [],
     lastRollWeek: null,
+    awaitingHardTask: false,
+    rerollsThisBoss: 0,
   };
 }
 
@@ -95,6 +100,8 @@ export function emptyDoc(): HabitualDoc {
     completions: [],
     dailySummaries: [],
     bossProjectState: emptyBoss(),
+    bossProjectHistory: [],
+    activeTimer: null,
     settings: emptySettings(),
   };
 }
@@ -219,6 +226,9 @@ function readRecord(raw: unknown): CompletionRecord | null {
     previousTaskArchived: false,
     previousSubTasks: [],
     previousConsecutiveMaxSpeedRuns: 0,
+    previousBossState: null,
+    previousBossWinStreak: 0,
+    previousLongestBossWinStreak: 0,
   };
   return { ...(Object.assign(defaults, r) as CompletionRecord), totalXPAwarded: num(r.totalXPAwarded, 0), isUndone: bool(r.isUndone) };
 }
@@ -244,12 +254,43 @@ function readBoss(raw: unknown): BossProjectState {
     ...emptyBoss(),
     status: oneOf(r.status, ['IDLE', 'ACTIVE', 'COOLDOWN'] as const, 'IDLE'),
     activeTaskId: strOrNull(r.activeTaskId),
+    firstSpawnedAtTimestamp: strOrNull(r.firstSpawnedAtTimestamp) ?? strOrNull(r.spawnedAtTimestamp),
     spawnedAtTimestamp: strOrNull(r.spawnedAtTimestamp),
     expiresAtTimestamp: strOrNull(r.expiresAtTimestamp),
     cooldownUntilWeek: strOrNull(r.cooldownUntilWeek),
     dryWeeksCount: num(r.dryWeeksCount, 0),
     rejectedTaskIds: arr(r.rejectedTaskIds).filter((x): x is string => typeof x === 'string'),
     lastRollWeek: strOrNull(r.lastRollWeek),
+    awaitingHardTask: bool(r.awaitingHardTask),
+    rerollsThisBoss: num(r.rerollsThisBoss, 0),
+  };
+}
+
+function readHistory(raw: unknown): BossProjectHistoryEntry | null {
+  const r = obj(raw);
+  if (typeof r.id !== 'string' || typeof r.taskId !== 'string') return null;
+  return {
+    id: r.id,
+    taskId: r.taskId,
+    taskTitleSnapshot: str(r.taskTitleSnapshot, ''),
+    spawnedAtTimestamp: str(r.spawnedAtTimestamp, ''),
+    endedAtTimestamp: str(r.endedAtTimestamp, ''),
+    outcome: oneOf(r.outcome, ['DEFEATED', 'EXPIRED'] as const, 'EXPIRED'),
+    rerollsUsed: num(r.rerollsUsed, 0),
+    recordId: strOrNull(r.recordId),
+    isUndone: bool(r.isUndone),
+  };
+}
+
+function readTimer(raw: unknown): ActiveTimer | null {
+  const r = obj(raw);
+  if (typeof r.taskId !== 'string' || typeof r.startedAtTimestamp !== 'string') return null;
+  return {
+    taskId: r.taskId,
+    state: oneOf(r.state, ['RUNNING', 'PAUSED'] as const, 'PAUSED'),
+    startedAtTimestamp: r.startedAtTimestamp,
+    accumulatedSeconds: Math.max(0, num(r.accumulatedSeconds, 0)),
+    ...(r.quickPicked === true ? { quickPicked: true } : {}),
   };
 }
 
@@ -266,6 +307,8 @@ export function migrate(raw: unknown): HabitualDoc {
     completions: arr(r.completions).map(readRecord).filter((x): x is CompletionRecord => !!x),
     dailySummaries: arr(r.dailySummaries).map(readSummary).filter((x): x is DailySummary => !!x),
     bossProjectState: readBoss(r.bossProjectState),
+    bossProjectHistory: arr(r.bossProjectHistory).map(readHistory).filter((x): x is BossProjectHistoryEntry => !!x),
+    activeTimer: readTimer(r.activeTimer),
     settings: {
       theme: oneOf<ThemeSetting>(settings.theme, ['system', 'light', 'dark'], 'system'),
       onboarded: bool(settings.onboarded),

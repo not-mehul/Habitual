@@ -20,6 +20,8 @@
   import SkillForm from './components/SkillForm.svelte';
   import CompleteSheet from './components/CompleteSheet.svelte';
   import CatalogSheet from './components/CatalogSheet.svelte';
+  import TimerChip from './components/TimerChip.svelte';
+  import TimerSheet from './components/TimerSheet.svelte';
 
   type MainTab = Exclude<Tab, 'settings'>;
   const TABS: { id: MainTab; key: MessageKey; icon: Snippet }[] = [
@@ -109,6 +111,7 @@
     {#if ui.tab !== 'settings'}
       <nav class="app-tabs tab-bar-sticky" use:markStuck>
         <IconTabs {tabs} value={ui.tab} label={t('tabs.sections')} onselect={(id) => ui.go(id)} />
+        <TimerChip />
       </nav>
     {/if}
 
@@ -132,6 +135,7 @@
     {#if ui.skillForm}<SkillForm state={ui.skillForm} />{/if}
     {#if ui.completing}<CompleteSheet taskId={ui.completing} />{/if}
     {#if ui.catalogOpen}<CatalogSheet />{/if}
+    {#if ui.timerOpen}<TimerSheet />{/if}
   {/if}
 </div>
 

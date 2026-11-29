@@ -19,6 +19,10 @@
   const rank = $derived(rankForLevel(progress.level));
   const upcoming = $derived(nextRank(progress.level));
   const title = $derived(p.equippedTitleId ? titleInfo(p.equippedTitleId) : null);
+  const bossesBeaten = $derived(habitual.doc.bossProjectHistory.filter((h) => h.outcome === 'DEFEATED' && !h.isUndone).length);
+  const timerHours = $derived(
+    Math.floor(habitual.doc.completions.filter((r) => !r.isUndone && r.timerUsed).reduce((sum, r) => sum + r.durationSecondsLogged, 0) / 3600),
+  );
   const titles = $derived(p.unlockedTitleIds.map(titleInfo).filter((x) => !!x));
 
   // The goal stepper holds a draft until saved.
@@ -88,6 +92,10 @@
     <div class="stat-tile"><dd class="t-stat tabular">{p.longestStreak}</dd><dt class="t-field-label">{t('profile.longest')}</dt></div>
     <div class="stat-tile"><dd class="t-stat tabular">{p.totalGoalMetDays}</dd><dt class="t-field-label">{t('profile.goalDays')}</dt></div>
     <div class="stat-tile"><dd class="t-stat tabular">{p.currentZeroRustStreak}</dd><dt class="t-field-label">{t('profile.zeroRust')}</dt></div>
+    <div class="stat-tile"><dd class="t-stat tabular">{bossesBeaten}</dd><dt class="t-field-label">{t('profile.bosses')}</dt></div>
+    <div class="stat-tile"><dd class="t-stat tabular">{p.currentBossWinStreak}</dd><dt class="t-field-label">{t('profile.bossStreak')}</dt></div>
+    <div class="stat-tile"><dd class="t-stat tabular">{p.longestBossWinStreak}</dd><dt class="t-field-label">{t('profile.bossLongest')}</dt></div>
+    <div class="stat-tile"><dd class="t-stat tabular">{timerHours}</dd><dt class="t-field-label">{t('profile.timerHours')}</dt></div>
   </dl>
 
   <h3 class="list-head">{t('profile.tokens')}</h3>

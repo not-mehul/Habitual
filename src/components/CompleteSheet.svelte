@@ -55,7 +55,7 @@
         class="btn btn-primary"
         id="confirmComplete"
         onclick={async () => {
-          if (await complete(task, { durationSeconds: minutes * 60 })) close();
+          if (await complete(task, { durationSeconds: minutes * 60, quickPicked: ui.completingQuick })) close();
         }}>{t('task.markDone')}</button
       >
     </div>

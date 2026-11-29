@@ -272,7 +272,7 @@ ol {
 .day-stats {
   display: grid;
   /* Three across, wrapping when large text needs the room. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
   gap: var(--space-3);
 }
 .day-stats > div {
@@ -893,4 +893,112 @@ ol {
 span.meter,
 span.meter-fill {
   display: block;
+}
+
+/* ─── The timer (style.md §8.19) ─────────────────────────────── */
+
+.app-timer {
+  margin-top: var(--space-3);
+}
+.timer-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  justify-content: center;
+  text-align: left;
+}
+.timer-task {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-heading);
+}
+.timer-big {
+  margin: var(--space-3) 0 var(--space-2);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: clamp(3rem, 14vw, 4.5rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-amber);
+}
+.timer-big.is-paused {
+  color: var(--text-dim);
+}
+.timer-big.is-over {
+  color: var(--text-heading);
+}
+.timer-line {
+  margin-bottom: var(--space-4);
+  text-align: center;
+}
+
+/* ─── Boss Projects ──────────────────────────────────────────── */
+
+.boss-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  border-color: rgba(var(--danger-rgb), 0.4);
+  box-shadow: 0 0 48px rgba(var(--danger-rgb), 0.12);
+}
+.boss-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.boss-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.skill-icon.is-boss {
+  background: rgba(var(--danger-rgb), 0.12);
+  color: var(--danger);
+}
+.boss-hp .meter-fill {
+  background: var(--danger);
+}
+.boss-panel .btn-row {
+  margin: 0;
+}
+.chip-status.is-boss {
+  color: var(--danger);
+  border-color: rgba(var(--danger-rgb), 0.45);
+}
+
+/* ─── Energy Filter and Quick Pick ───────────────────────────── */
+
+.energy-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-2);
+}
+.energy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.energy-row .btn {
+  margin-left: auto;
+}
+.btn .icon {
+  margin-right: var(--space-2);
+}
+.pick-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--corner-lg);
+  background: var(--panel-bg-faint);
+}
+.btn-block + .btn-block {
+  margin-top: var(--space-3);
 }

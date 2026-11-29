@@ -120,6 +120,37 @@ export interface CompletionRecord {
   previousTaskArchived: boolean;
   previousSubTasks: SubTask[];
   previousConsecutiveMaxSpeedRuns: number;
+  /** The Boss Project as it stood before this completion defeated it, so Undo can bring it back. */
+  previousBossState: BossProjectState | null;
+  previousBossWinStreak: number;
+  previousLongestBossWinStreak: number;
+  isUndone: boolean;
+}
+
+/** The one running stopwatch (§2.4), kept on disk so it survives a restart. */
+export interface ActiveTimer {
+  taskId: string;
+  state: 'RUNNING' | 'PAUSED';
+  /** When the current running segment began. */
+  startedAtTimestamp: string;
+  /** Seconds from earlier, paused segments. */
+  accumulatedSeconds: number;
+  /** Started from Quick Pick, so the completion counts as picked. */
+  quickPicked?: boolean;
+}
+
+/** One Boss Project from spawn to its end, for the analytics and the Boss Slayer feats. */
+export interface BossProjectHistoryEntry {
+  id: string;
+  taskId: string;
+  taskTitleSnapshot: string;
+  spawnedAtTimestamp: string;
+  endedAtTimestamp: string;
+  outcome: 'DEFEATED' | 'EXPIRED';
+  /** Re-Roll Tokens spent on this Boss before it ended. */
+  rerollsUsed: number;
+  /** The completion that defeated it. */
+  recordId: string | null;
   isUndone: boolean;
 }
 
@@ -191,16 +222,22 @@ export interface UserProfile {
   stats: LifetimeStats;
 }
 
-/** Boss Projects arrive in phase 3; the state is kept now so the save format stays put. */
+/** The Boss Project engine (§2.5, §7). */
 export interface BossProjectState {
   status: 'IDLE' | 'ACTIVE' | 'COOLDOWN';
   activeTaskId: string | null;
+  /** When this Boss first spawned; a re-roll restarts the window but not this. */
+  firstSpawnedAtTimestamp: string | null;
   spawnedAtTimestamp: string | null;
   expiresAtTimestamp: string | null;
   cooldownUntilWeek: IsoWeek | null;
   dryWeeksCount: number;
   rejectedTaskIds: string[];
   lastRollWeek: IsoWeek | null;
+  /** A spawn rolled but no Hard task was there to take it: it spawns as soon as one is. */
+  awaitingHardTask: boolean;
+  /** Re-Roll Tokens spent on the current Boss. */
+  rerollsThisBoss: number;
 }
 
 export interface Settings {
@@ -217,5 +254,7 @@ export interface HabitualDoc {
   completions: CompletionRecord[];
   dailySummaries: DailySummary[];
   bossProjectState: BossProjectState;
+  bossProjectHistory: BossProjectHistoryEntry[];
+  activeTimer: ActiveTimer | null;
   settings: Settings;
 }

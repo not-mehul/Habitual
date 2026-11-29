@@ -27,6 +27,9 @@ src/
     progression.ts XP formulas, level curves, ranks, mastery, prestige, titles (§3).
     schedule.ts    The four scheduling modes and their next due dates (§8.1).
     catalog.ts     The fourteen starter domains and their tasks (§4).
+    timer.ts       The persistent stopwatch and its live readings (§8.2.1).
+    boss.ts        The Boss Project engine: roll, draw, expiry, victory, re-roll (§7).
+    filters.ts     The Energy Filter and Quick Pick (§8.2.3–4).
     engine.ts      Every change: completing, undo, the day-boundary reconciler,
                    boosts, the goal guardrail, vacation, skills, tasks (§5, §6, §8).
     doc.ts         The empty document, reading a stored one, and the XP audit.
@@ -55,14 +58,15 @@ Completions are append-only: Undo marks a record, never removes it. Each record 
 
 ## Scope of this version
 
-The guide's roadmap has five phases. This version is **phases 1 and 2**:
+The guide's roadmap has five phases. This version is **phases 1 to 3**:
 
 - Phase 1: the data model and storage, the 14-domain catalog with cherry-picked onboarding and full custom skills and tasks, archiving, all four schedule modes with checklists, every XP formula including duration and speed bonus, both level curves with all 25 ranks, Paragon tiers, the ten Mastery Tiers, Prestige Stars and the title picker.
 - Phase 2: the multi-day reconciler, the Daily XP Goal and its next-day guardrail, Streak Freezes, Vacation Mode with early refunds, token caps and overflow XP, skill rust and the zero-rust streak, weekly boosts from 2 to 7 a week, and exact same-day Undo with no retroactive logging.
 
+- Phase 3: the persistent timer (one at a time, worked out from timestamps so it survives a restart), with a count-up display for duration and plain tasks and a par countdown with the live Speed Bonus and a penalty-free overtime for Beat the Clock; the minimum-time guardrail and the tighter-par suggestion after three runs at the cap; the Energy Filter and Quick Pick on Today; and the Boss Project engine: the weekly roll on the anti-drought curve, the weighted draw of neglected Hard tasks, the 168-hour window, Boss HP from the checklist, 2.5× XP on victory, hunt streaks, two- and four-week cooldowns, Re-Roll Tokens, and Undo of a victory.
+
 Still to come, in the guide's order:
 
-- Phase 3: the built-in timer (count-up and Beat the Clock), the Energy Filter, Quick Pick, and the Boss Project engine. The engine already computes speed bonuses for timed completions; only the timer is missing, so Beat the Clock tasks earn their base XP for now and say so. `BossProjectState` is already in the save format.
 - Phase 4: notifications, the 134 achievements and their titles, and the analytics suite.
 - Phase 5: JSON export and SHA-256-checked import, and clock-tamper safeguards. Until then, Android's own Auto Backup keeps `habitual.json`.
 
@@ -80,6 +84,13 @@ Each of these is a judgement call, made where the guide is silent, ambiguous or 
 8. **Undo restores a boost** to its task rather than refunding the slot, so the task is exactly as it was; if the task has been boosted again since, the slot is refunded instead.
 9. **Ending a vacation early keeps today**: today stays a vacation day and the whole days after it are refunded.
 10. **Archiving a skill** hides its tasks and stops its rust; restoring it starts its freshness window afresh.
+11. **One Boss roll on return.** After weeks away, the first new week rolls once; the weeks missed don't each roll, or count as dry.
+12. **The first week is a grace week.** The roll for the week of the first run is spent, as a dry week, so no Boss arrives before the person has settled in.
+13. **No Medium fallback.** With no Hard task, the spawn waits (with a banner) and takes the first Hard task made; the guide's optional Medium fallback isn't built.
+14. **A Boss can't be archived away**, nor the skill it belongs to: it is beaten or left to expire.
+15. **A re-rolled Boss keeps its first spawn time** for its history and time-to-defeat; only its 168-hour window starts again.
+16. **Quick Pick's lean**: +1 weight for overdue, +0.75 for due today, +0.75 for a skill At Risk or Rusty, over a base of 1. It draws from Today's overdue, due and any-time lists as filtered, and "Pick another" avoids the last pick.
+17. **The timer works on any task**, so plain chores count towards timer hours; an untimed duration task can still be completed with its minutes entered by hand.
 
 ## Android
 

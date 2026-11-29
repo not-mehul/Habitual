@@ -1,5 +1,7 @@
 // Navigation and transient UI state shared between components.
 
+import { NO_FILTER, type EnergyFilter } from '../domain/filters';
+
 export type Tab = 'today' | 'tasks' | 'skills' | 'profile' | 'settings';
 export type ToastKind = 'success' | 'error' | 'info' | 'celebrate';
 
@@ -49,6 +51,12 @@ class UiState {
   skillForm = $state.raw<SkillFormState | null>(null);
   /** The duration task being completed, asking how long it took. */
   completing = $state<string | null>(null);
+  /** The task being completed came from Quick Pick. */
+  completingQuick = $state(false);
+  /** The timer's full view is open. */
+  timerOpen = $state(false);
+  /** Today's Energy Filter, kept while moving between tabs. */
+  energy = $state.raw<EnergyFilter>(NO_FILTER);
   catalogOpen = $state(false);
   /** A skill just made from inside the task form, for the form to pick. */
   newSkillId = $state<string | null>(null);

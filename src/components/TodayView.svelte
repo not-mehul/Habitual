@@ -12,6 +12,10 @@
   import EmptyState from './ui/EmptyState.svelte';
   import Icon from './ui/Icon.svelte';
   import TaskRow from './TaskRow.svelte';
+  import BossPanel from './BossPanel.svelte';
+  import QuickPick from './QuickPick.svelte';
+  import { Select } from 'dusk-dawn';
+  import { isFiltering, matchesFilter, NO_FILTER, type EnergyFilter } from '../domain/filters';
 
   const today = $derived(habitual.today);
   const p = $derived(habitual.profile);
@@ -24,13 +28,22 @@
   const byUrgency = (a: Task, b: Task) =>
     (a.nextDueDate ?? '').localeCompare(b.nextDueDate ?? '') || TIER_ORDER[a.effortTier] - TIER_ORDER[b.effortTier] || a.title.localeCompare(b.title);
 
-  const overdue = $derived(habitual.tasks.filter((t) => isOverdue(t, today)).sort(byUrgency));
-  const dueToday = $derived(habitual.tasks.filter((t) => t.nextDueDate === today).sort(byUrgency));
+  // The Energy Filter narrows every list below, and Quick Pick draws from what it leaves.
+  const filter = $derived(ui.energy);
+  const filtering = $derived(isFiltering(filter));
+  const shown = $derived(habitual.tasks.filter((t) => matchesFilter(habitual.doc, t, filter, today)));
+  const overdue = $derived(shown.filter((t) => isOverdue(t, today)).sort(byUrgency));
+  const dueToday = $derived(shown.filter((t) => t.nextDueDate === today).sort(byUrgency));
   const anytime = $derived(
-    habitual.tasks.filter((t) => t.scheduleMode === 'REPEATABLE_ANYTIME' || (t.scheduleMode === 'ONE_OFF' && !t.nextDueDate)).sort((a, b) => a.title.localeCompare(b.title)),
+    shown.filter((t) => t.scheduleMode === 'REPEATABLE_ANYTIME' || (t.scheduleMode === 'ONE_OFF' && !t.nextDueDate)).sort((a, b) => a.title.localeCompare(b.title)),
   );
   const weekAhead = $derived(addDays(today, 7));
-  const upcoming = $derived(habitual.tasks.filter((t) => !isDue(t, today) && t.nextDueDate && t.nextDueDate <= weekAhead).sort(byUrgency));
+  const upcoming = $derived(shown.filter((t) => !isDue(t, today) && t.nextDueDate && t.nextDueDate <= weekAhead).sort(byUrgency));
+  const actionable = $derived([...overdue, ...dueToday, ...anytime]);
+  let picking = $state(false);
+  const toggle = (key: 'lowEnergy' | 'dueOnly' | 'rustRecovery') => (ui.energy = { ...filter, [key]: !filter[key] });
+  const skillOptions = $derived([{ value: '', label: t('filter.everySkill') }, ...habitual.skills.map((s) => ({ value: s.id, label: s.name }))]);
+  const setSkill = (id: string) => (ui.energy = { ...filter, skillIds: id ? [id] : [] } satisfies EnergyFilter);
   const done = $derived([...habitual.todaysRecords].reverse());
   const rusty = $derived(habitual.skills.filter((s) => s.rustStatus === 'RUSTY').length);
   const vacationToday = $derived(p.vacation.isActive && !!p.vacation.startDate && p.vacation.startDate <= today);
@@ -96,6 +109,27 @@
     </button>
   {/if}
 
+  <BossPanel />
+
+  {#if habitual.tasks.length > 0}
+    <div class="energy-bar" role="group" aria-label={t('filter.energy')}>
+      <div class="chip-row">
+        <button type="button" class="chip" id="filterLow" aria-pressed={filter.lowEnergy} onclick={() => toggle('lowEnergy')}><Icon name="battery" />{t('filter.low')}</button>
+        <button type="button" class="chip" id="filterDue" aria-pressed={filter.dueOnly} onclick={() => toggle('dueOnly')}>{t('filter.due')}</button>
+        <button type="button" class="chip" id="filterRust" aria-pressed={filter.rustRecovery} onclick={() => toggle('rustRecovery')}>{t('filter.rust')}</button>
+      </div>
+      <div class="energy-row">
+        <Select label={t('filter.skill')} value={filter.skillIds[0] ?? ''} options={skillOptions} onchange={setSkill} />
+        <button type="button" class="btn btn-secondary" id="quickPick" disabled={actionable.length === 0} onclick={() => (picking = true)}><Icon name="shuffle" />{t('pick.button')}</button>
+      </div>
+    </div>
+    {#if filtering && actionable.length === 0 && upcoming.length === 0}
+      <p class="empty-match">{t('filter.nothing')}</p>
+      <p class="empty-match"><button type="button" class="btn btn-muted" onclick={() => (ui.energy = NO_FILTER)}>{t('filter.clear')}</button></p>
+    {/if}
+  {/if}
+  {#if picking}<QuickPick pool={actionable} onclose={() => (picking = false)} />{/if}
+
   {#if habitual.tasks.length === 0}
     <EmptyState icon="list" title={t('today.emptyTitle')} text={t('today.emptyText')} action={t('catalog.open')} onaction={() => (ui.catalogOpen = true)} />
   {:else}
@@ -105,12 +139,12 @@
         {#each overdue as task (task.id)}<TaskRow {task} showDue />{/each}
       </ul>
     {/if}
-    <h2 class="list-head">{t('today.due')} {#if dueToday.length}<span class="badge">{dueToday.length}</span>{/if}</h2>
+    {#if dueToday.length || !filtering}<h2 class="list-head">{t('today.due')} {#if dueToday.length}<span class="badge">{dueToday.length}</span>{/if}</h2>{/if}
     {#if dueToday.length}
       <ul class="panel task-list">
         {#each dueToday as task (task.id)}<TaskRow {task} />{/each}
       </ul>
-    {:else}
+    {:else if !filtering}
       <p class="empty-match">{overdue.length ? t('today.dueNoneOverdue') : t('today.dueNone')}</p>
     {/if}
     {#if anytime.length}
@@ -146,7 +180,9 @@
             <span class="task-title">{record.taskTitleSnapshot}</span>
             <span class="task-meta">
               <span>{timeOfDay(record.completedAtTimestamp)}</span>
+              {#if record.wasBossProject}<span>{t('boss.short')}</span>{/if}
               {#if record.wasBoosted}<span>{t('boost.short')}</span>{/if}
+              {#if record.beatTargetTime}<span>{t('timer.beatPar')}</span>{/if}
               {#if record.clearedSkillRust}<span>{t('rust.cleared')}</span>{/if}
             </span>
           </span>
