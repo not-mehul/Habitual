@@ -1,6 +1,14 @@
 package io.github.notmehul.habitual;
 
+import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 
-/** The whole app is the web UI in Capacitor's bridge; no native plugins of its own yet. */
-public class MainActivity extends BridgeActivity {}
+public class MainActivity extends BridgeActivity {
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        // Backups to the folder the person picks (src/state/backup.svelte.ts).
+        registerPlugin(FolderSyncPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}

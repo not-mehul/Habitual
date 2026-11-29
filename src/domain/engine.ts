@@ -99,7 +99,8 @@ export class RuleError extends Error {
       | 'boss-active'
       | 'timer-busy'
       | 'no-timer'
-      | 'no-reroll',
+      | 'no-reroll'
+      | 'clock-behind',
   ) {
     super(code);
   }
@@ -240,6 +241,33 @@ function stripBoosts(doc: HabitualDoc, skillIds: Set<string>, week: IsoWeek, eve
   return { ...doc, tasks, profile: { ...p, weeklyBoosts: { ...p.weeklyBoosts, remaining: p.weeklyBoosts.remaining + refunds } } };
 }
 
+// ---------- the clock (§12.2) ----------
+
+/** How far the clock may seem to go back (time zones, a small correction) before Habitual waits for it. */
+export const CLOCK_SLACK_MS = 24 * 3_600_000;
+
+/**
+ * The phone's clock is more than a day behind the latest moment Habitual
+ * has seen. Until it catches up, no day is settled and nothing can be
+ * completed, so a clock set back can't log chores into days gone by.
+ */
+export function clockBehind(doc: HabitualDoc, now: Date): boolean {
+  const last = doc.profile.lastActiveTimestamp;
+  return !!last && now.getTime() < Date.parse(last) - CLOCK_SLACK_MS;
+}
+
+/**
+ * The date a completion now belongs to: today on the phone's clock, but
+ * never a day already settled. Flying west across midnight can make the
+ * local date go back; completions then join the first open day, so
+ * nothing is ever logged into a finished day.
+ */
+export function ledgerToday(doc: HabitualDoc, now: Date): LocalDate {
+  const local = localDate(now);
+  const settled = doc.profile.lastEvaluatedDate;
+  return settled && local <= settled ? addDays(settled, 1) : local;
+}
+
 // ---------- the day-boundary reconciler (§6.1) ----------
 
 const noLuck: Random = () => 0.999999;
@@ -254,6 +282,8 @@ const noLuck: Random = () => 0.999999;
  * default never wins a roll that isn't certain, so tests stay put.
  */
 export function reconcile(doc: HabitualDoc, now: Date, random: Random = noLuck): Result {
+  // A clock set back pauses everything until it catches up (§12.2).
+  if (clockBehind(doc, now)) return { doc, events: [], value: undefined };
   const today = localDate(now);
   const events: EngineEvent[] = [];
   let p = doc.profile;
@@ -412,7 +442,8 @@ export interface Completion {
 }
 
 export function completeTask(doc: HabitualDoc, taskId: string, options: CompleteOptions, now: Date): Result<Completion> {
-  const today = localDate(now);
+  if (clockBehind(doc, now)) throw new RuleError('clock-behind');
+  const today = ledgerToday(doc, now);
   const task = doc.tasks.find((t) => t.id === taskId);
   if (!task) throw new RuleError('not-found');
   const skill = doc.skills.find((s) => s.id === task.skillId);
@@ -565,12 +596,12 @@ function snapshotToRestore(records: CompletionRecord[], undoneId: string, today:
   return after[0] ?? null;
 }
 
-export function canUndo(record: CompletionRecord, now: Date): boolean {
-  return isLive(record) && record.localDate === localDate(now);
+export function canUndo(doc: HabitualDoc, record: CompletionRecord, now: Date): boolean {
+  return isLive(record) && record.localDate === ledgerToday(doc, now);
 }
 
 export function undoCompletion(doc: HabitualDoc, recordId: string, now: Date): Result<CompletionRecord> {
-  const today = localDate(now);
+  const today = ledgerToday(doc, now);
   const record = doc.completions.find((r) => r.id === recordId);
   if (!record) throw new RuleError('not-found');
   if (record.isUndone) throw new RuleError('already-undone');

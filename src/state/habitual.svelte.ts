@@ -6,8 +6,8 @@
 // ============================================================
 
 import { loadDoc, saveDoc } from '../data/doc-store';
-import { localDate } from '../domain/dates';
 import { emptyDoc } from '../domain/doc';
+import { restoreInto } from '../domain/backup';
 import * as engine from '../domain/engine';
 import type { EngineEvent, Result } from '../domain/engine';
 import { profileLevel, skillLevel } from '../domain/progression';
@@ -29,7 +29,10 @@ class HabitualState {
 
   profile = $derived(this.doc.profile);
   settings = $derived(this.doc.settings);
-  today = $derived(localDate(this.now));
+  /** Today in the ledger's calendar: the phone's date, never a day already settled (§12.2). */
+  today = $derived(engine.ledgerToday(this.doc, this.now));
+  /** The phone's clock is more than a day behind what Habitual last saw: everything waits. */
+  clockBehind = $derived(engine.clockBehind(this.doc, this.now));
   level = $derived(profileLevel(this.doc.profile.totalProfileXP));
   skills = $derived(this.doc.skills.filter((s) => !s.isArchived));
   archivedSkills = $derived(this.doc.skills.filter((s) => s.isArchived));
@@ -242,6 +245,27 @@ class HabitualState {
       next = { ...next, settings: { ...next.settings, onboarded: true } };
       return { doc: next, events: [], value: undefined };
     });
+  }
+
+  /** Notes a backup made, to the folder (which resets its schedule) or as a copy; each counts for Safe & Sound. */
+  backedUp(at: string, toFolder: boolean) {
+    return this.run((doc) => ({
+      doc: {
+        ...doc,
+        settings: toFolder ? { ...doc.settings, lastBackupAt: at, backupFailedAt: null } : doc.settings,
+        profile: { ...doc.profile, stats: { ...doc.profile.stats, backupsExported: doc.profile.stats.backupsExported + 1 } },
+      },
+      events: [],
+      value: undefined,
+    }));
+  }
+
+  /**
+   * Swaps in a restored document (build guide §12.1 step 5): this phone's
+   * device settings stay, then its days are settled as on any launch.
+   */
+  replaceWith(incoming: HabitualDoc) {
+    return this.run((doc, now) => engine.reconcile(restoreInto(doc, incoming), now, Math.random));
   }
 
   updateSettings(patch: Partial<Settings>) {

@@ -13,6 +13,7 @@ import { listenForLinks } from './platform/incoming';
 import { notifyBossSpawned, syncNotifications } from './platform/notifications';
 import { applyTheme } from './platform/theme';
 import { habitual } from './state/habitual.svelte';
+import { backup } from './state/backup.svelte';
 import { ui } from './state/ui.svelte';
 import './styles/app.css';
 
@@ -42,6 +43,8 @@ async function start(): Promise<void> {
   });
   await habitual.start();
   sync();
+  // Back up on the chosen schedule: when the app opens and whenever it comes back.
+  void backup.ifDue();
 
   // Android back: close overlays, then return to Today, then exit.
   void CapacitorApp.addListener('backButton', () => {
@@ -50,7 +53,7 @@ async function start(): Promise<void> {
   });
   // Coming back after a while may cross midnight.
   void CapacitorApp.addListener('resume', () => {
-    void habitual.tick();
+    void habitual.tick().then(() => backup.ifDue());
     sync();
   });
   document.addEventListener('visibilitychange', () => {

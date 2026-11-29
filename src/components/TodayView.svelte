@@ -83,6 +83,15 @@
     </button>
   </div>
 
+  {#if habitual.clockBehind}
+    <div class="notice is-error" role="alert" id="clockBehind">
+      <Icon name="clock" />
+      <span class="notice-text">
+        <span class="notice-title">{t('clock.behindTitle')}</span>
+        <span class="notice-detail">{t('clock.behindDetail')}</span>
+      </span>
+    </div>
+  {/if}
   {#if vacationToday && p.vacation.endDate}
     <div class="notice is-success" role="status">
       <Icon name="umbrella" />

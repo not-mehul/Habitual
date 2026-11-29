@@ -28,7 +28,9 @@ function fail(err: unknown): void {
               ? 'error.bossArchive'
               : code === 'no-reroll'
                 ? 'error.noReroll'
-                : 'error.save';
+                : code === 'clock-behind'
+                  ? 'error.clockBehind'
+                  : 'error.save';
   ui.notify(t(key), 'error');
 }
 
