@@ -1,0 +1,125 @@
+<script lang="ts">
+  // A task's detail (style.md §8.11): what it is worth, when it falls due,
+  // its checklist, and its actions.
+  import { boostBlock } from '../domain/engine';
+  import { BASE_XP, BOOST_MULTIPLIER, maxSpeedBonus } from '../domain/progression';
+  import { skillIcon } from '../domain/icons';
+  import { shortDate, t } from '../i18n';
+  import { check, fail, toggleBoost } from '../lib/actions';
+  import { dueLabel, scheduleLabel, tierLabel, timeModeLabel } from '../lib/labels';
+  import { habitual } from '../state/habitual.svelte';
+  import { ui } from '../state/ui.svelte';
+  import Icon from './ui/Icon.svelte';
+  import Sheet from './ui/Sheet.svelte';
+
+  let { taskId }: { taskId: string } = $props();
+  const task = $derived(habitual.task(taskId));
+  const skill = $derived(task ? habitual.skill(task.skillId) : undefined);
+  const block = $derived(task ? boostBlock(habitual.doc, task) : null);
+  const history = $derived(
+    habitual.doc.completions
+      .filter((r) => r.taskId === taskId && !r.isUndone)
+      .slice(-5)
+      .reverse(),
+  );
+  const close = () => (ui.taskId = null);
+
+  async function archive(archived: boolean) {
+    if (!task) return;
+    try {
+      await habitual.archiveTask(task.id, archived);
+      ui.notify(archived ? t('task.archived', { title: task.title }) : t('task.restored', { title: task.title }), 'info', archived ? { label: t('action.undo'), run: () => void habitual.archiveTask(task.id, false) } : undefined);
+      if (archived) close();
+    } catch (err) {
+      fail(err);
+    }
+  }
+</script>
+
+{#if task}
+  <Sheet title={task.title} onclose={close}>
+    <dl class="task-facts">
+      {#if skill}
+        <div><dt class="t-field-label">{t('task.skill')}</dt><dd><Icon name={skillIcon(skill.icon)} size={14} /> {skill.name}</dd></div>
+      {/if}
+      <div><dt class="t-field-label">{t('task.effort')}</dt><dd>{tierLabel(task.effortTier)} · {BASE_XP[task.effortTier]} XP</dd></div>
+      <div><dt class="t-field-label">{t('task.schedule')}</dt><dd>{scheduleLabel(task)}{#if task.nextDueDate}&#32;·&#32;{dueLabel(task.nextDueDate, habitual.today)}{/if}</dd></div>
+      <div>
+        <dt class="t-field-label">{t('task.timeXP')}</dt>
+        <dd>
+          {timeModeLabel(task.timeXPConfig.enabled ? task.timeXPConfig.mode : null)}
+          {#if task.timeXPConfig.enabled && task.timeXPConfig.mode === 'SPEED_BONUS'}· {t('task.par', { minutes: task.timeXPConfig.targetMinutes ?? 0, xp: maxSpeedBonus(task.effortTier) })}{/if}
+          {#if task.timeXPConfig.enabled && task.timeXPConfig.mode !== 'SPEED_BONUS' && task.timeXPConfig.estimatedMinutes}· {t('task.estimate', { minutes: task.timeXPConfig.estimatedMinutes })}{/if}
+        </dd>
+      </div>
+    </dl>
+    {#if task.timeXPConfig.enabled && task.timeXPConfig.mode === 'SPEED_BONUS'}<p class="field-hint">{t('task.speedLater')}</p>{/if}
+
+    {#if task.notes}<p class="t-body-small task-notes">{task.notes}</p>{/if}
+
+    {#if task.subTasks.length}
+      <p class="t-field-label">{t('task.checklist')}</p>
+      <ul class="checklist">
+        {#each task.subTasks as sub (sub.id)}
+          <li>
+            <label class="check-row">
+              <input type="checkbox" class="check" checked={sub.isCompleted} disabled={task.isArchived} onchange={() => void habitual.toggleSubTask(task.id, sub.id)} />
+              <span>{sub.title}</span>
+            </label>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    {#if !task.isArchived}
+      <div class="boost-row">
+        <button
+          type="button"
+          class="chip"
+          id="boostToggle"
+          aria-pressed={task.isBoostedThisWeek}
+          disabled={!task.isBoostedThisWeek && !!block}
+          onclick={() => void toggleBoost(task)}
+        >
+          <Icon name="zap" />
+          {task.isBoostedThisWeek ? t('boost.on') : t('boost.apply', { multiplier: BOOST_MULTIPLIER })}
+        </button>
+        <p class="field-hint">
+          {#if task.isBoostedThisWeek}{t('boost.onHint')}
+          {:else if block === 'rusty'}{t('error.rustyBoost')}
+          {:else if block === 'no-boosts'}{t('error.noBoosts')}
+          {:else}{t('boost.hint', { count: habitual.profile.weeklyBoosts.remaining })}{/if}
+        </p>
+      </div>
+    {/if}
+
+    {#if history.length}
+      <p class="t-field-label">{t('task.history')}</p>
+      <ul class="history">
+        {#each history as r (r.id)}
+          <li class="t-data-small"><span>{shortDate(r.localDate)}</span><span class="tabular">+{r.totalXPAwarded} XP</span></li>
+        {/each}
+      </ul>
+    {/if}
+
+    <div class="icon-actions">
+      <button type="button" onclick={() => (ui.taskForm = { mode: 'edit', taskId: task.id })}><Icon name="pencil" size={20} /><span class="icon-action-word">{t('action.edit')}</span></button>
+      {#if task.isArchived}
+        <button type="button" onclick={() => void archive(false)}><Icon name="history" size={20} /><span class="icon-action-word">{t('action.restore')}</span></button>
+      {:else}
+        <button type="button" class="is-danger" onclick={() => void archive(true)}><Icon name="archive" size={20} /><span class="icon-action-word">{t('action.archive')}</span></button>
+      {/if}
+    </div>
+    {#if !task.isArchived}
+      <button
+        type="button"
+        class="btn btn-primary btn-block"
+        id="completeTask"
+        onclick={() => {
+          check(task);
+          close();
+        }}>{t('task.markDone')}</button
+      >
+    {/if}
+  </Sheet>
+{/if}

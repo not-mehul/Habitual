@@ -1,0 +1,208 @@
+// ============================================================
+// App state. Owns the Habitual document. Every change runs through the
+// rules engine (src/domain/engine.ts) against the latest saved document,
+// after settling any days that have ended, and is written to disk before
+// it becomes visible, so the screen never shows what wasn't saved.
+// ============================================================
+
+import { loadDoc, saveDoc } from '../data/doc-store';
+import { localDate } from '../domain/dates';
+import { emptyDoc } from '../domain/doc';
+import * as engine from '../domain/engine';
+import type { EngineEvent, Result } from '../domain/engine';
+import { profileLevel, skillLevel } from '../domain/progression';
+import { isDue } from '../domain/schedule';
+import type { HabitualDoc, Settings, Skill, Task } from '../domain/types';
+
+type Listener = (events: EngineEvent[]) => void;
+
+/** How often the clock is checked for a new day while the app is open. */
+const TICK_MS = 30_000;
+
+class HabitualState {
+  doc = $state.raw<HabitualDoc>(emptyDoc());
+  status = $state<'loading' | 'ready' | 'failed'>('loading');
+  /** Where an unreadable document was moved on launch, so it can be recovered. Empty normally. */
+  setAside = $state.raw<string[]>([]);
+  /** The time, refreshed every tick, so "today" moves at midnight. */
+  now = $state(new Date());
+
+  profile = $derived(this.doc.profile);
+  settings = $derived(this.doc.settings);
+  today = $derived(localDate(this.now));
+  level = $derived(profileLevel(this.doc.profile.totalProfileXP));
+  skills = $derived(this.doc.skills.filter((s) => !s.isArchived));
+  archivedSkills = $derived(this.doc.skills.filter((s) => s.isArchived));
+  tasks = $derived(this.doc.tasks.filter((t) => !t.isArchived && !this.skillArchived(t.skillId)));
+  todaysRecords = $derived(this.doc.completions.filter((r) => r.localDate === this.today && !r.isUndone));
+  todayXP = $derived(this.todaysRecords.reduce((sum, r) => sum + r.totalXPAwarded, 0));
+  streak = $derived(this.doc.profile.currentStreak + (this.todayXP >= this.doc.profile.activeDailyXPGoal ? 1 : 0));
+  dueCount = $derived(this.tasks.filter((t) => isDue(t, this.today)).length);
+
+  private skillMap = $derived(new Map(this.doc.skills.map((s) => [s.id, s])));
+  private queue: Promise<unknown> = Promise.resolve();
+  private listeners = new Set<Listener>();
+  private timer: ReturnType<typeof setInterval> | undefined;
+
+  async init(): Promise<void> {
+    try {
+      const loaded = await loadDoc();
+      if (loaded.doc) this.doc = loaded.doc;
+      this.setAside = loaded.setAside;
+      this.status = 'ready';
+    } catch (err) {
+      console.error('Storage failed to initialise:', err);
+      this.status = 'failed';
+    }
+  }
+
+  /** Settles the days since the app was last open, then keeps watching for midnight. */
+  start(): Promise<void> {
+    clearInterval(this.timer);
+    this.timer = setInterval(() => void this.tick(), TICK_MS);
+    return this.tick();
+  }
+
+  /** On a tick, on resume: refresh the clock and settle any day that ended. */
+  async tick(): Promise<void> {
+    this.now = new Date();
+    if (this.status !== 'ready' || !this.settings.onboarded) return;
+    await this.run(() => ({ doc: this.doc, events: [], value: undefined })).catch(() => undefined);
+  }
+
+  skill(id: string): Skill | undefined {
+    return this.skillMap.get(id);
+  }
+
+  task(id: string): Task | undefined {
+    return this.doc.tasks.find((t) => t.id === id);
+  }
+
+  skillArchived(id: string): boolean {
+    return this.skillMap.get(id)?.isArchived ?? true;
+  }
+
+  skillLevelOf(skill: Skill): number {
+    return skillLevel(skill.totalSkillXP);
+  }
+
+  /** Called with the events of every saved change, for toasts and celebrations. */
+  onEvents(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /**
+   * Applies one engine change to the latest committed document, one at a
+   * time. Days that ended are settled first, so the change always lands
+   * on today.
+   */
+  private run<T>(change: (doc: HabitualDoc, now: Date) => Result<T>): Promise<T> {
+    return this.runWithEvents(change, false).then((r) => r.value);
+  }
+
+  /** As run, but hands the events back instead of announcing them (the caller says them itself). */
+  private runWithEvents<T>(change: (doc: HabitualDoc, now: Date) => Result<T>, quiet = true): Promise<{ value: T; events: EngineEvent[] }> {
+    const go = this.queue
+      .catch(() => undefined)
+      .then(async () => {
+        if (this.status !== 'ready') throw new Error('Storage is unavailable.');
+        const now = new Date();
+        this.now = now;
+        const previous = this.doc;
+        const settled = previous.settings.onboarded ? engine.reconcile(previous, now) : { doc: previous, events: [] };
+        const result = change(settled.doc, now);
+        if (result.doc !== previous) {
+          await saveDoc(result.doc);
+          this.doc = result.doc;
+        }
+        const events = [...settled.events, ...result.events];
+        if (events.length && !quiet) for (const listener of this.listeners) listener(events);
+        return { value: result.value, events };
+      });
+    this.queue = go;
+    return go;
+  }
+
+  /** Completes a task; the events come back with the record, for the completion toast. */
+  complete(taskId: string, options: engine.CompleteOptions = {}) {
+    return this.runWithEvents((doc, now) => engine.completeTask(doc, taskId, options, now)).then(({ value, events }) => ({ ...value, events }));
+  }
+
+  undo(recordId: string) {
+    return this.run((doc, now) => engine.undoCompletion(doc, recordId, now));
+  }
+
+  boost(taskId: string) {
+    return this.run((doc, now) => engine.applyBoost(doc, taskId, now));
+  }
+
+  unboost(taskId: string) {
+    return this.run((doc, now) => engine.removeBoost(doc, taskId, now));
+  }
+
+  setGoal(goal: number) {
+    return this.run((doc, now) => engine.setDailyGoal(doc, goal, now));
+  }
+
+  startVacation(startDate: string, days: number) {
+    return this.run((doc, now) => engine.startVacation(doc, startDate, days, now));
+  }
+
+  endVacation() {
+    return this.run((doc, now) => engine.endVacation(doc, now));
+  }
+
+  equipTitle(id: string | null) {
+    return this.run((doc, now) => engine.equipTitle(doc, id, now));
+  }
+
+  createSkill(input: engine.SkillInput) {
+    return this.run((doc, now) => engine.createSkill(doc, input, now));
+  }
+
+  updateSkill(id: string, patch: Partial<engine.SkillInput>) {
+    return this.run((doc, now) => engine.updateSkill(doc, id, patch, now));
+  }
+
+  archiveSkill(id: string, archived: boolean) {
+    return this.run((doc, now) => engine.setSkillArchived(doc, id, archived, now));
+  }
+
+  createTask(input: engine.TaskInput) {
+    return this.run((doc, now) => engine.createTask(doc, input, now));
+  }
+
+  updateTask(id: string, input: engine.TaskInput) {
+    return this.run((doc, now) => engine.updateTask(doc, id, input, now));
+  }
+
+  archiveTask(id: string, archived: boolean) {
+    return this.run((doc, now) => engine.setTaskArchived(doc, id, archived, now));
+  }
+
+  toggleSubTask(taskId: string, subTaskId: string) {
+    return this.run((doc) => engine.toggleSubTask(doc, taskId, subTaskId));
+  }
+
+  addFromCatalog(keys: readonly string[]) {
+    return this.run((doc, now) => engine.addFromCatalog(doc, keys, now));
+  }
+
+  /** The end of the first-run flow: the chosen starter tasks and goal, then the first day begins. */
+  finishOnboarding(keys: readonly string[], goal: number) {
+    return this.run((doc, now) => {
+      let next = engine.reconcile(doc, now).doc;
+      next = engine.addFromCatalog(next, keys, now).doc;
+      next = engine.setDailyGoal(next, goal, now).doc;
+      next = { ...next, settings: { ...next.settings, onboarded: true } };
+      return { doc: next, events: [], value: undefined };
+    });
+  }
+
+  updateSettings(patch: Partial<Settings>) {
+    return this.run((doc) => ({ doc: { ...doc, settings: { ...doc.settings, ...patch } }, events: [], value: undefined }));
+  }
+}
+
+export const habitual = new HabitualState();
