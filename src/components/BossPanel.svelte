@@ -1,0 +1,63 @@
+<script lang="ts">
+  // The Boss Project (build guide §7): the dreaded Hard task chosen for the
+  // week, worth 2.5× XP if beaten inside its 168 hours. Its HP is its
+  // checklist still undone.
+  import { bossHP, bossSecondsLeft, canReroll } from '../domain/boss';
+  import { BOSS_MULTIPLIER } from '../domain/progression';
+  import { t } from '../i18n';
+  import { reroll, startTimer } from '../lib/actions';
+  import { habitual } from '../state/habitual.svelte';
+  import { ui } from '../state/ui.svelte';
+  import Icon from './ui/Icon.svelte';
+
+  const task = $derived(habitual.bossTask);
+  const skill = $derived(task ? habitual.skill(task.skillId) : undefined);
+  // Minutes are enough here; the habitual.now tick refreshes it.
+  const left = $derived(bossSecondsLeft(habitual.boss, habitual.now));
+  const days = $derived(Math.floor(left / 86_400));
+  const hours = $derived(Math.floor((left % 86_400) / 3600));
+  const hp = $derived(task ? bossHP(task) : 100);
+  const tokens = $derived(habitual.profile.tokens.rerollTokens);
+</script>
+
+{#if task}
+  <section class="panel boss-panel" aria-labelledby="bossTitle" id="bossPanel">
+    <div class="boss-head">
+      <span class="skill-icon is-boss" aria-hidden="true"><Icon name="swords" size={22} /></span>
+      <div class="boss-text">
+        <p class="eyebrow">{t('boss.eyebrow')} · {BOSS_MULTIPLIER}× XP</p>
+        <h2 class="t-card-title" id="bossTitle">{task.title}</h2>
+        <p class="task-meta">
+          {#if skill}<span>{skill.name}</span>{/if}
+          <span class:is-overdue={left < 86_400}>{days ? t('boss.leftDays', { days, hours }) : t('boss.leftHours', { count: hours })}</span>
+        </p>
+      </div>
+    </div>
+    <div class="field">
+      <span class="t-field-label">{t('boss.hp')}</span>
+      <div class="meter boss-hp" role="meter" aria-label={t('boss.hp')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={hp}>
+        <div class="meter-fill" style:width="{hp}%"></div>
+      </div>
+      <p class="field-hint">{task.subTasks.length ? t('boss.hpHint', { hp }) : t('boss.hpNoChecklist')}</p>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-muted" id="bossOpen" onclick={() => (ui.taskId = task.id)}>{t('boss.open')}</button>
+      <button type="button" class="btn btn-secondary" id="bossTimer" onclick={() => void startTimer(task)}>{t('timer.start')}</button>
+    </div>
+    {#if canReroll(habitual.doc)}
+      <button type="button" class="btn btn-muted btn-block" id="bossReroll" onclick={() => void reroll()}>
+        <Icon name="dice" /> {t('boss.reroll', { count: tokens })}
+      </button>
+    {:else if tokens > 0}
+      <p class="field-hint">{t('boss.noOther')}</p>
+    {/if}
+  </section>
+{:else if habitual.boss.awaitingHardTask}
+  <div class="notice" role="status" id="bossAwaiting">
+    <Icon name="swords" />
+    <span class="notice-text">
+      <span class="notice-title">{t('boss.awaitingTitle')}</span>
+      <span class="notice-detail">{t('boss.awaitingDetail')}</span>
+    </span>
+  </div>
+{/if}

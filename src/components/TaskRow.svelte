@@ -10,6 +10,7 @@
   import { isOverdue } from '../domain/schedule';
   import Icon from './ui/Icon.svelte';
   import { skillIcon } from '../domain/icons';
+  import { isBossTask } from '../domain/boss';
 
   interface Props {
     task: Task;
@@ -42,6 +43,8 @@
     </span>
   </button>
   <span class="task-flags">
+    {#if isBossTask(habitual.doc, task.id)}<span class="chip-status is-boss"><Icon name="swords" size={12} />{t('boss.short')}</span>{/if}
+    {#if habitual.activeTimer?.taskId === task.id}<span class="chip-status is-active"><Icon name="timer" size={12} />{t('timer.on')}</span>{/if}
     {#if task.isBoostedThisWeek}<span class="chip-status is-active" title={t('boost.on')}><Icon name="zap" size={12} />{t('boost.short')}</span>{/if}
     {#if skill?.rustStatus === 'RUSTY'}<span class="chip-status is-rusty">{t('rust.rusty')}</span>{/if}
     {#if task.subTasks.length}<span class="t-data-small">{task.subTasks.filter((s) => s.isCompleted).length}/{task.subTasks.length}</span>{/if}

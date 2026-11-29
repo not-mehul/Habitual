@@ -4,8 +4,10 @@
   import { boostBlock } from '../domain/engine';
   import { BASE_XP, BOOST_MULTIPLIER, maxSpeedBonus } from '../domain/progression';
   import { skillIcon } from '../domain/icons';
-  import { shortDate, t } from '../i18n';
-  import { check, fail, toggleBoost } from '../lib/actions';
+  import { shortDate, t, timeOfDay } from '../i18n';
+  import { check, fail, startTimer, toggleBoost } from '../lib/actions';
+  import { isBossTask } from '../domain/boss';
+  import { parSuggestion } from '../domain/timer';
   import { dueLabel, scheduleLabel, tierLabel, timeModeLabel } from '../lib/labels';
   import { habitual } from '../state/habitual.svelte';
   import { ui } from '../state/ui.svelte';
@@ -23,6 +25,9 @@
       .reverse(),
   );
   const close = () => (ui.taskId = null);
+  const boss = $derived(task ? isBossTask(habitual.doc, task.id) : false);
+  const timing = $derived(habitual.activeTimer?.taskId === taskId);
+  const suggestion = $derived(task ? parSuggestion(habitual.doc, task) : null);
 
   async function archive(archived: boolean) {
     if (!task) return;
@@ -43,6 +48,7 @@
         <div><dt class="t-field-label">{t('task.skill')}</dt><dd><Icon name={skillIcon(skill.icon)} size={14} /> {skill.name}</dd></div>
       {/if}
       <div><dt class="t-field-label">{t('task.effort')}</dt><dd>{tierLabel(task.effortTier)} · {BASE_XP[task.effortTier]} XP</dd></div>
+      {#if task.reminderTime}<div><dt class="t-field-label">{t('form.reminder')}</dt><dd id="taskReminder">{timeOfDay(`2026-01-01T${task.reminderTime}:00`)}</dd></div>{/if}
       <div><dt class="t-field-label">{t('task.schedule')}</dt><dd>{scheduleLabel(task)}{#if task.nextDueDate}&#32;·&#32;{dueLabel(task.nextDueDate, habitual.today)}{/if}</dd></div>
       <div>
         <dt class="t-field-label">{t('task.timeXP')}</dt>
@@ -53,7 +59,20 @@
         </dd>
       </div>
     </dl>
-    {#if task.timeXPConfig.enabled && task.timeXPConfig.mode === 'SPEED_BONUS'}<p class="field-hint">{t('task.speedLater')}</p>{/if}
+    {#if task.timeXPConfig.enabled && task.timeXPConfig.mode === 'SPEED_BONUS'}<p class="field-hint">{t('task.speedHint')}</p>{/if}
+    {#if boss}
+      <div class="notice" role="status"><Icon name="swords" /><span class="notice-text"><span class="notice-title">{t('boss.thisIs')}</span><span class="notice-detail">{t('boss.thisIsDetail')}</span></span></div>
+    {/if}
+    {#if suggestion}
+      <div class="notice is-success" role="status" id="parHint">
+        <Icon name="timer" />
+        <span class="notice-text">
+          <span class="notice-title">{t('par.title', { minutes: suggestion })}</span>
+          <span class="notice-detail">{t('par.detail')}</span>
+        </span>
+      </div>
+      <button type="button" class="btn btn-secondary" id="tightenPar" onclick={() => void habitual.tightenPar(task.id, suggestion).then(() => ui.notify(t('par.done', { minutes: suggestion }), 'success'))}>{t('par.tighten', { minutes: suggestion })}</button>
+    {/if}
 
     {#if task.notes}<p class="t-body-small task-notes">{task.notes}</p>{/if}
 
@@ -111,6 +130,11 @@
       {/if}
     </div>
     {#if !task.isArchived}
+      {#if timing}
+        <button type="button" class="btn btn-secondary btn-block" id="openTimer" onclick={() => ((ui.timerOpen = true), close())}>{t('timer.openShort')}</button>
+      {:else}
+        <button type="button" class="btn btn-secondary btn-block" id="startTimer" onclick={() => (void startTimer(task), close())}><Icon name="timer" />{t('timer.start')}</button>
+      {/if}
       <button
         type="button"
         class="btn btn-primary btn-block"

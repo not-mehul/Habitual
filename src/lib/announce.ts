@@ -18,7 +18,18 @@ const TOKEN_KEY = { streakFreezes: 'token.freeze', vacationDays: 'token.vacation
 
 /** The one line worth saying about a batch of events, and whether it deserves confetti. */
 export function headline(events: readonly EngineEvent[]): { message: string; celebrate: boolean } | null {
+  const feats = events.filter((e): e is Extract<EngineEvent, { type: 'achievement' }> => e.type === 'achievement');
+  const featLine = feats.length === 1 ? t('event.feat', { title: feats[0]!.achievement.title }) : feats.length > 1 ? t('event.feats', { count: feats.length, title: feats[0]!.achievement.title }) : '';
+  const grand = feats.some((e) => e.achievement.tier !== 'BRONZE');
+  const rest = headlineWithoutFeats(events);
+  if (featLine) return { message: rest ? `${rest.message} ${featLine}` : featLine, celebrate: grand || !!rest?.celebrate };
+  return rest;
+}
+
+function headlineWithoutFeats(events: readonly EngineEvent[]): { message: string; celebrate: boolean } | null {
   const find = <K extends EngineEvent['type']>(type: K) => events.find((e): e is Extract<EngineEvent, { type: K }> => e.type === type);
+  const defeated = find('bossDefeated');
+  if (defeated) return { message: t('event.bossDefeated', { title: habitual.task(defeated.taskId)?.title ?? '' }), celebrate: true };
   const rank = events.filter((e): e is Extract<EngineEvent, { type: 'rankUp' }> => e.type === 'rankUp').at(-1);
   if (rank) return { message: t('event.rankUp', { numeral: rank.rank.numeral, title: rank.rank.title }), celebrate: true };
   const paragon = find('paragon');
@@ -30,8 +41,14 @@ export function headline(events: readonly EngineEvent[]): { message: string; cel
     const skill = habitual.skill(mastery.skillId);
     return { message: t('event.mastery', { tier: mastery.tier, skill: skill?.name ?? '' }), celebrate: true };
   }
+  const spawned = find('bossSpawned');
+  if (spawned) return { message: t('event.bossSpawned', { title: habitual.task(spawned.taskId)?.title ?? '' }), celebrate: false };
+  if (find('bossExpired')) return { message: t('event.bossExpired'), celebrate: false };
+  if (find('bossAwaitingHardTask')) return { message: t('event.bossAwaiting'), celebrate: false };
   const goal = find('goalMet');
   if (goal) return { message: t('event.goalMet', { goal: goal.goal }), celebrate: true };
+  if (find('tooFastForSpeedBonus')) return { message: t('event.tooFast'), celebrate: false };
+  if (find('parHint')) return { message: t('event.parHint'), celebrate: false };
   const cleared = find('rustCleared');
   if (cleared) return { message: t('event.rustCleared', { skill: habitual.skill(cleared.skillId)?.name ?? '' }), celebrate: false };
   const skillLevel = find('skillLevelUp');

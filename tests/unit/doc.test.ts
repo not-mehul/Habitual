@@ -15,7 +15,7 @@ describe('the document', () => {
     expect(doc.schemaVersion).toBe(SCHEMA_VERSION);
     expect(doc.profile.tokens.streakFreezes).toBe(3); // capped
     expect(doc.profile.unlockedTitleIds).toEqual(['rank_1']);
-    expect(doc.settings).toEqual({ theme: 'system', onboarded: false });
+    expect(doc.settings).toMatchObject({ theme: 'system', onboarded: false, dailyNudgeTime: '19:00' });
   });
 
   it('refuses something that is not a Habitual document', () => {

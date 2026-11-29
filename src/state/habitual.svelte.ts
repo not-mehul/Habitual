@@ -38,10 +38,14 @@ class HabitualState {
   todayXP = $derived(this.todaysRecords.reduce((sum, r) => sum + r.totalXPAwarded, 0));
   streak = $derived(this.doc.profile.currentStreak + (this.todayXP >= this.doc.profile.activeDailyXPGoal ? 1 : 0));
   dueCount = $derived(this.tasks.filter((t) => isDue(t, this.today)).length);
+  activeTimer = $derived(this.doc.activeTimer);
+  boss = $derived(this.doc.bossProjectState);
+  bossTask = $derived(this.doc.bossProjectState.status === 'ACTIVE' ? this.doc.tasks.find((t) => t.id === this.doc.bossProjectState.activeTaskId) : undefined);
 
   private skillMap = $derived(new Map(this.doc.skills.map((s) => [s.id, s])));
   private queue: Promise<unknown> = Promise.resolve();
   private listeners = new Set<Listener>();
+  private savedListeners = new Set<(doc: HabitualDoc) => void>();
   private timer: ReturnType<typeof setInterval> | undefined;
 
   async init(): Promise<void> {
@@ -67,7 +71,7 @@ class HabitualState {
   async tick(): Promise<void> {
     this.now = new Date();
     if (this.status !== 'ready' || !this.settings.onboarded) return;
-    await this.run(() => ({ doc: this.doc, events: [], value: undefined })).catch(() => undefined);
+    await this.run((doc) => ({ doc, events: [], value: undefined })).catch(() => undefined);
   }
 
   skill(id: string): Skill | undefined {
@@ -84,6 +88,12 @@ class HabitualState {
 
   skillLevelOf(skill: Skill): number {
     return skillLevel(skill.totalSkillXP);
+  }
+
+  /** Called with the document after every saved change (the notification sync). */
+  onSaved(listener: (doc: HabitualDoc) => void): () => void {
+    this.savedListeners.add(listener);
+    return () => this.savedListeners.delete(listener);
   }
 
   /** Called with the events of every saved change, for toasts and celebrations. */
@@ -110,11 +120,15 @@ class HabitualState {
         const now = new Date();
         this.now = now;
         const previous = this.doc;
-        const settled = previous.settings.onboarded ? engine.reconcile(previous, now) : { doc: previous, events: [] };
-        const result = change(settled.doc, now);
+        const settled = previous.settings.onboarded ? engine.reconcile(previous, now, Math.random) : { doc: previous, events: [] };
+        const changed = change(settled.doc, now);
+        // Feats earned by the change (or by the days just settled) unlock with it.
+        const feats = previous.settings.onboarded ? engine.settleAchievements(changed.doc, now) : { doc: changed.doc, events: [] };
+        const result = { ...changed, doc: feats.doc, events: [...changed.events, ...feats.events] };
         if (result.doc !== previous) {
           await saveDoc(result.doc);
           this.doc = result.doc;
+          for (const listener of this.savedListeners) listener(result.doc);
         }
         const events = [...settled.events, ...result.events];
         if (events.length && !quiet) for (const listener of this.listeners) listener(events);
@@ -127,6 +141,36 @@ class HabitualState {
   /** Completes a task; the events come back with the record, for the completion toast. */
   complete(taskId: string, options: engine.CompleteOptions = {}) {
     return this.runWithEvents((doc, now) => engine.completeTask(doc, taskId, options, now)).then(({ value, events }) => ({ ...value, events }));
+  }
+
+  // The built-in timer.
+  startTimer(taskId: string, replace = false, quickPicked = false) {
+    return this.run((doc, now) => engine.startTaskTimer(doc, taskId, now, replace, quickPicked));
+  }
+
+  pauseTimer() {
+    return this.run((doc, now) => engine.pauseTaskTimer(doc, now));
+  }
+
+  resumeTimer() {
+    return this.run((doc, now) => engine.resumeTaskTimer(doc, now));
+  }
+
+  cancelTimer() {
+    return this.run((doc) => engine.cancelTaskTimer(doc));
+  }
+
+  /** Completes the timed task with the timer's seconds; the events come back with the record. */
+  finishTimer() {
+    return this.runWithEvents((doc, now) => engine.finishTaskTimer(doc, now)).then(({ value, events }) => ({ ...value, events }));
+  }
+
+  tightenPar(taskId: string, minutes: number) {
+    return this.run((doc) => engine.tightenPar(doc, taskId, minutes));
+  }
+
+  rerollBoss() {
+    return this.run((doc, now) => engine.rerollBossProject(doc, now, Math.random));
   }
 
   undo(recordId: string) {

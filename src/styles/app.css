@@ -272,7 +272,7 @@ ol {
 .day-stats {
   display: grid;
   /* Three across, wrapping when large text needs the room. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
   gap: var(--space-3);
 }
 .day-stats > div {
@@ -893,4 +893,360 @@ ol {
 span.meter,
 span.meter-fill {
   display: block;
+}
+
+/* ─── The timer (style.md §8.19) ─────────────────────────────── */
+
+.app-timer {
+  margin-top: var(--space-3);
+}
+.timer-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  justify-content: center;
+  text-align: left;
+}
+.timer-task {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-heading);
+}
+.timer-big {
+  margin: var(--space-3) 0 var(--space-2);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: clamp(3rem, 14vw, 4.5rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-amber);
+}
+.timer-big.is-paused {
+  color: var(--text-dim);
+}
+.timer-big.is-over {
+  color: var(--text-heading);
+}
+.timer-line {
+  margin-bottom: var(--space-4);
+  text-align: center;
+}
+
+/* ─── Boss Projects ──────────────────────────────────────────── */
+
+.boss-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  border-color: rgba(var(--danger-rgb), 0.4);
+  box-shadow: 0 0 48px rgba(var(--danger-rgb), 0.12);
+}
+.boss-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.boss-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.skill-icon.is-boss {
+  background: rgba(var(--danger-rgb), 0.12);
+  color: var(--danger);
+}
+.boss-hp .meter-fill {
+  background: var(--danger);
+}
+.boss-panel .btn-row {
+  margin: 0;
+}
+.chip-status.is-boss {
+  color: var(--danger);
+  border-color: rgba(var(--danger-rgb), 0.45);
+}
+
+/* ─── Energy Filter and Quick Pick ───────────────────────────── */
+
+.energy-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-2);
+}
+.energy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.energy-row .btn {
+  margin-left: auto;
+}
+.btn .icon {
+  margin-right: var(--space-2);
+}
+.pick-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--corner-lg);
+  background: var(--panel-bg-faint);
+}
+.btn-block + .btn-block {
+  margin-top: var(--space-3);
+}
+
+/* ─── Insights (style.md §8.15; dataviz rules) ───────────────── */
+
+/* The heatmap's one amber ramp: below goal, met, 150%, 200%, validated against
+   the panel in both themes (50/67/84/100% of --accent-amber). Freezes and
+   vacations are states, not amounts: sage, the vacation striped, so neither
+   rests on colour alone; the legend and the readout name every cell. */
+.heat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.heat-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* The newest weeks show first on a phone. */
+  direction: rtl;
+}
+.heat-scroll > * {
+  direction: ltr;
+}
+.heat-months,
+.heatmap {
+  display: grid;
+  grid-template-columns: repeat(53, 11px);
+  gap: 2px;
+  width: max-content;
+}
+.heat-months {
+  margin-bottom: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: var(--text-dim);
+}
+.heatmap {
+  grid-template-rows: repeat(7, 11px);
+  grid-auto-flow: column;
+  padding: 2px;
+  border-radius: var(--corner-xs);
+}
+.heatmap:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.heat-cell {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--chart-track);
+}
+.heat-partial {
+  background: color-mix(in srgb, var(--accent-amber) 50%, transparent);
+}
+.heat-met_1 {
+  background: color-mix(in srgb, var(--accent-amber) 67%, transparent);
+}
+.heat-met_2 {
+  background: color-mix(in srgb, var(--accent-amber) 84%, transparent);
+}
+.heat-met_3 {
+  background: var(--accent-amber);
+}
+.heat-frozen {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--accent-sage);
+}
+.heat-vacation {
+  background: repeating-linear-gradient(45deg, var(--accent-sage) 0 2px, transparent 2px 4px);
+}
+.heat-cell.is-future {
+  background: transparent;
+  box-shadow: none;
+}
+.heat-cell.is-picked {
+  box-shadow: 0 0 0 2px var(--text-heading);
+}
+.heat-readout {
+  min-height: 2.7em;
+}
+.heat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: 0.8125rem;
+  color: var(--text-dim);
+}
+.heat-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+}
+.bar-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.bar-name {
+  color: var(--text-body);
+  font-size: 0.9375rem;
+}
+.bar-value {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  text-align: right;
+}
+.bar-track {
+  grid-column: 1 / -1;
+  display: block;
+  height: 4px;
+  border-radius: var(--corner-full);
+  background: var(--chart-track);
+}
+.bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--corner-full);
+  background: var(--series-1);
+}
+.insight-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-5);
+}
+
+.weekday-chart {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-2);
+  align-items: end;
+  height: 140px;
+  margin-bottom: var(--space-2);
+}
+.weekday-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  height: 100%;
+}
+.weekday-bar {
+  width: min(100%, 18px);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--series-1);
+}
+.weekday-value,
+.weekday-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-dim);
+}
+.insights .stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.insights .t-hint {
+  margin-bottom: var(--space-4);
+}
+
+/* ─── The badge cabinet ──────────────────────────────────────── */
+
+.badge-cats {
+  margin: var(--space-3) 0 var(--space-4);
+}
+.badge-list {
+  display: flex;
+  flex-direction: column;
+}
+.badge-row {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-faint);
+}
+.badge-row:last-child {
+  border-bottom: 0;
+}
+.badge-medal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--corner-full);
+  border: 1px solid var(--border-soft);
+  color: var(--text-faint);
+}
+.badge-row.is-unlocked .badge-medal {
+  color: var(--accent-amber);
+  border-color: rgba(var(--accent-amber-rgb), 0.5);
+  background: rgba(var(--accent-amber-rgb), 0.12);
+}
+.badge-row.is-unlocked .badge-medal.rarity-mythic,
+.badge-row.is-unlocked .badge-medal.rarity-platinum {
+  box-shadow: 0 0 24px rgba(var(--accent-bright-rgb), 0.3);
+}
+.badge-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.badge-title {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  color: var(--text-heading);
+}
+.badge-row:not(.is-unlocked) .badge-title {
+  color: var(--text-body);
+}
+.badge-desc {
+  font-size: 0.875rem;
+  color: var(--text-dim);
+}
+.badge-open {
+  width: 100%;
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+}
+.notify-note {
+  padding: var(--space-3) 0;
+}
+#notificationSettings .notice {
+  margin: var(--space-3) 0;
+}
+
+/* A time under the switch it belongs to: TimeField brings its own label. */
+.settings-time {
+  padding: var(--space-2) 0 var(--space-4);
+  border-bottom: 1px solid var(--border-faint);
 }

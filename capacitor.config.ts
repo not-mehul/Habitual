@@ -14,6 +14,11 @@ const config: CapacitorConfig = {
     minWebViewVersion: 111,
   },
   plugins: {
+    LocalNotifications: {
+      // res/drawable/ic_stat_habitual.xml, tinted with the Dusk amber.
+      smallIcon: 'ic_stat_habitual',
+      iconColor: '#D4A574',
+    },
     SystemBars: {
       // index.html opts into edge-to-edge with viewport-fit=cover; the CSS
       // pads the layout with env(safe-area-inset-*).
