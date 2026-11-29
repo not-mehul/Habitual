@@ -7,6 +7,7 @@
   import { habitual } from '../state/habitual.svelte';
   import { ui } from '../state/ui.svelte';
   import Icon from './ui/Icon.svelte';
+  import BackupSection from './BackupSection.svelte';
   import { Switch, TimeField } from 'dusk-dawn';
   import type { NotificationToggles } from '../domain/types';
   import { askPermission, permission, type Permission } from '../platform/notifications';
@@ -94,14 +95,7 @@
     {/if}
   </div>
 
-  <h2 class="t-section-label">{t('settings.data')}</h2>
-  <div class="panel settings-group">
-    <div class="settings-row">
-      <span class="settings-row-icon"><Icon name="folder" /></span>
-      <span class="settings-row-text"><span class="settings-row-title">{t('settings.storage')}</span><span class="settings-row-hint">{t('settings.storageHint')}</span></span>
-      <span class="settings-row-value">{t('settings.records', { count: habitual.doc.completions.filter((r) => !r.isUndone).length })}</span>
-    </div>
-  </div>
+  <BackupSection />
 
   <h2 class="t-section-label">{t('settings.about')}</h2>
   <div class="panel settings-group">

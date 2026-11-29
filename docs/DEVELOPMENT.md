@@ -35,12 +35,14 @@ src/
     titles.ts      Rank and achievement titles (§3.4).
     analytics.ts   The analytics suite (§11).
     notifications.ts The notification plan, with quiet hours (§9).
+    backup.ts      The portable save file: envelope, checksum, reading and restore (§12.1).
     engine.ts      Every change: completing, undo, the day-boundary reconciler,
                    boosts, the goal guardrail, vacation, skills, tasks (§5, §6, §8).
     doc.ts         The empty document, reading a stored one, and the XP audit.
     dates.ts       Local dates and ISO weeks as strings, immune to daylight saving.
   data/          The document on disk: one JSON file, written atomically.
   state/         habitual.svelte.ts runs engine changes in order and saves them;
+                 backup.svelte.ts backs up to the chosen folder (as Ledger's);
                  ui.svelte.ts holds navigation, sheets and the toast.
   lib/           Labels, toasts for engine events, shared actions, delight.
   components/    The screens: Today, Tasks, Skills, Profile, Settings, the
@@ -64,7 +66,7 @@ Completions are append-only: Undo marks a record, never removes it. Each record 
 
 ## Scope of this version
 
-The guide's roadmap has five phases. This version is **phases 1 to 4**:
+The guide's roadmap has five phases. This version is **all five**:
 
 - Phase 1: the data model and storage, the 14-domain catalog with cherry-picked onboarding and full custom skills and tasks, archiving, all four schedule modes with checklists, every XP formula including duration and speed bonus, both level curves with all 25 ranks, Paragon tiers, the ten Mastery Tiers, Prestige Stars and the title picker.
 - Phase 2: the multi-day reconciler, the Daily XP Goal and its next-day guardrail, Streak Freezes, Vacation Mode with early refunds, token caps and overflow XP, skill rust and the zero-rust streak, weekly boosts from 2 to 7 a week, and exact same-day Undo with no retroactive logging.
@@ -73,9 +75,7 @@ The guide's roadmap has five phases. This version is **phases 1 to 4**:
 
 - Phase 4: the notification sync, which cancels and reschedules every local notification a moment after any change (the daily nudge for a week ahead, skipped once the goal is met and on vacation days; rust warnings at two days and one day left, moved past vacation days; task reminders on their due date; the Boss spawn alert and its 24-hour warning; quiet hours deferring anything inside them), with all five categories switchable in Settings; the achievement engine, with every accomplishment in the guide's tables in 12 categories and 5 rarities, hidden feats masked until found, Titles added to the picker and Re-Roll Tokens latched; the badge cabinet; and Insights: the year's heatmap, XP by window and rolling average, by skill, effort and schedule, timer and speed telemetry, the weekday and time-of-day patterns, the most done and most boosted tasks, streak, rust and token survival, Boss and badge telemetry, and the personal records.
 
-Still to come:
-
-- Phase 5: JSON export and SHA-256-checked import, and clock-tamper safeguards. Until then, Android's own Auto Backup keeps `habitual.json`.
+- Phase 5: backup as Ledger has it (one `habitual-backup.json` in a folder the person picks, backed up daily, weekly, monthly or only by hand, when the app opens or comes back; Back up now, change folder, stop, and a status line), a dated copy to save or share, and restore from a file or the folder through a preview, with the guide's envelope (app name, schema version, SHA-256 checksum of the payload, summary) checked first; and the clock safeguards: a clock set more than a day back pauses settling and logging until it catches up, a westward flight across midnight logs into the first open day, and a timer never counts negative time.
 
 ## Where Habitual reads the guide differently
 
@@ -109,8 +109,34 @@ Each of these is a judgement call, made where the guide is silent, ambiguous or 
 25. **Full Battery Drain** is checked as it happens: on a Monday to Wednesday, every boost of the week spent on a completion.
 26. **The heatmap** covers 53 weeks, with "below goal" as the lightest step of its single amber ramp (validated in both themes). The goal rate leaves vacation days out, and counts today only once its goal is met.
 27. **Time to defeat a Boss** runs from its first spawn, so a re-roll doesn't reset it.
-28. **Safe & Sound** can't unlock until backup export arrives in phase 5.
+28. **Safe & Sound** unlocks with the first backup: to the folder, or a copy saved or shared.
+29. **A backup doesn't merge phones.** Ledger's folder merges entries from every phone that backs up to it; Habitual's streak, tokens and day-by-day reckoning belong to one phone (§1), so its backup is one phone's copy. An automatic backup never writes over a newer backup made on another phone; Settings offers to restore it here, or to back up over it on purpose. The file carries the device id that made it.
+30. **The checksum is over `JSON.stringify(payload)`**, compact, in the order written; the file itself is pretty-printed. The `summary` is a label for people and is not trusted: the preview counts from the payload.
+31. **Device settings stay with the phone.** The backup folder, its record and the device id are never written to the file, and a restore keeps this phone's. Theme and notification choices travel with the backup.
+32. **A restore keeps what it replaces** as `habitual.before-restore-<time>.json` in the app's storage, so a mistaken restore can be recovered by hand.
+33. **A bare `habitual.json` restores too** (a file set aside as unreadable, say), shown in the preview as having no checksum.
+34. **Flying west across midnight** can make the local date go back to a day already settled; completions then belong to the first open day, so nothing is logged into a finished day (§8.3), and they can be undone on that day.
+
+## The data format
+
+`habitual.json` in the app's private storage is the whole document (`src/domain/types.ts`), written through a temporary file and renamed over the real one, as Ledger does; an unreadable file is moved aside rather than overwritten. `schemaVersion` is 1. `migrate()` in `src/domain/doc.ts` reads any older or partial document, filling defaults, and refuses a newer one.
+
+A backup (`habitual-backup.json`, or `habitual-backup-YYYYMMDD-HHMM.json` for a saved copy) is the guide's envelope:
+
+```json
+{
+  "appName": "Habitual",
+  "schemaVersion": 1,
+  "exportedAt": "2026-11-28T21:49:00.000Z",
+  "deviceId": "…",
+  "checksumSHA256": "<sha-256 of JSON.stringify(payload)>",
+  "summary": { "profileLevel": 42, "milestoneRank": "Rhythm Keeper", "totalProfileXP": 44210, "currentStreak": 87, "skillCount": 9, "completionCount": 1142, "achievementsUnlocked": 48 },
+  "payload": { "userProfile": {}, "skills": [], "tasks": [], "activeTimer": null, "bossProjectState": {}, "bossProjectHistory": [], "completionRecords": [], "dailySummaries": [], "achievements": {}, "settings": {} }
+}
+```
+
+Restoring checks the app name, the checksum and the schema version, shows the preview, keeps a copy of what is there, swaps the document in, then settles its days and reschedules the notifications.
 
 ## Android
 
-`android/` follows Ledger's: Android 10 and later, R8 on release builds, the release key from `android/keystore.properties` or the `HABITUAL_KEYSTORE…` environment, and the version from the tag (`-PhabitualVersion`). The manifest registers `habitual://` and declares the sibling apps' schemes. `HabitualAppTest` drives the real WebView through the first run and checks the document survives a restart. The "Full checks" workflow builds both APKs and runs the emulator tests; it runs only when started by hand.
+`android/` follows Ledger's: Android 10 and later, R8 on release builds, the release key from `android/keystore.properties` or the `HABITUAL_KEYSTORE…` environment, and the version from the tag (`-PhabitualVersion`). The manifest registers `habitual://` and declares the sibling apps' schemes. `FolderSyncPlugin.java` is Ledger's folder plugin, unchanged but for its package and the JSON MIME type of a new backup file. `HabitualAppTest` drives the real WebView through the first run and checks the document survives a restart. The "Full checks" workflow builds both APKs and runs the emulator tests; it runs only when started by hand.

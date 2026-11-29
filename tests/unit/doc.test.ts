@@ -30,6 +30,7 @@ describe('the document', () => {
     const fixed = auditTotals(drifted);
     expect(fixed.profile.totalProfileXP).toBe(15);
     expect(fixed.skills[0]!.totalSkillXP).toBe(15);
-    expect(auditTotals(emptyDoc())).toEqual(emptyDoc());
+    const fresh = emptyDoc();
+    expect(auditTotals(fresh)).toBe(fresh);
   });
 });

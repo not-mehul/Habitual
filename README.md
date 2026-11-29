@@ -12,7 +12,7 @@
 
 Habitual turns chores, life admin and long-term maintenance into a slow, multi-year progression: skills that level up as you look after each part of life, a 250-level profile with 25 Milestone Ranks, a daily XP goal with a streak, and skills that rust gently when left alone. Everything stays on the phone: there are no accounts and no network calls.
 
-The full product spec is [`habitual_functional_build_guide.md`](habitual_functional_build_guide.md). This version covers its phases 1 to 4. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) lists what is built, what comes next, and the few places the app reads the guide differently.
+The full product spec is [`habitual_functional_build_guide.md`](habitual_functional_build_guide.md). This version covers all five of its phases. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) lists what is built, what comes next, and the few places the app reads the guide differently.
 
 ## Features
 
@@ -43,6 +43,13 @@ The full product spec is [`habitual_functional_build_guide.md`](habitual_functio
 - **Insights**: the year as a heatmap, XP by window, skill, effort and schedule, timer and speed figures, the days and hours you get things done, streak and rust survival, Boss records, badges by rarity, and your personal bests.
 - **Reminders that know the rules**: a nudge only while the goal is open (never on vacation), a warning when a skill has two days and then one before rust, a reminder on a task's due date, and a day's notice before a Boss runs out, all held until quiet hours end.
 
+### Keep it safe
+
+- **Backup to a folder.** Pick a folder that Google Drive, Nextcloud or Syncthing keeps in sync, and Habitual keeps one file there, `habitual-backup.json`. It backs up daily, weekly or monthly as the app opens, or only when you tap **Back up now**, and Settings shows when it last did. It never writes over a newer backup from another phone on its own.
+- **Save a copy** as a dated file, to keep or send anywhere.
+- **Restore** from a file or the folder. Every backup carries a checksum, so a damaged file is refused, and a preview shows the backup beside what is on the phone before anything is replaced; what was there is kept too, just in case.
+- **Honest days.** Nothing can be logged for a day gone by, and a clock set back pauses Habitual until it catches up.
+
 ### Make it yours
 
 - **Dusk and Dawn themes**, or follow the system.
@@ -50,7 +57,7 @@ The full product spec is [`habitual_functional_build_guide.md`](habitual_functio
 
 ## Private by design
 
-Habitual makes no network calls. Your data is one file in the app's private storage, kept by Android's own backup.
+Habitual makes no network calls. Your data is one file in the app's private storage. It leaves the phone only as a backup in the folder you chose, or a copy you share.
 
 ## The Dusk & Dawn apps
 

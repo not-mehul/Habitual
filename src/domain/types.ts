@@ -262,6 +262,8 @@ export interface NotificationToggles {
   quietHours: boolean;
 }
 
+export type BackupFrequency = 'off' | 'daily' | 'weekly' | 'monthly';
+
 export interface Settings {
   theme: ThemeSetting;
   /** Set once the first-run flow is finished. */
@@ -271,6 +273,16 @@ export interface Settings {
   quietHoursStart: string;
   quietHoursEnd: string;
   notificationToggles: NotificationToggles;
+  // Backup (as Ledger has it). These describe this phone, so a restore keeps them.
+  autoBackup: BackupFrequency;
+  /** The backup folder (Android), reached through the picker's lasting permission. */
+  backupFolder: { uri: string; name: string } | null;
+  /** ISO time of the last backup to the folder. */
+  lastBackupAt: string | null;
+  /** ISO time of the last backup that failed, until one succeeds. */
+  backupFailedAt: string | null;
+  /** This install, so a backup can tell another phone's file from its own. */
+  deviceId: string;
 }
 
 /** An unlocked accomplishment (§2.8). Its definition lives in domain/achievements.ts. */

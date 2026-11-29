@@ -65,3 +65,13 @@ export function ordinal(day: number): string {
   const v = day % 100;
   return `${day}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
 }
+
+/** "5 minutes ago", "yesterday", "in 3 days". */
+export function relativeTime(iso: string, now = Date.now()): string {
+  const rtf = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
+  const minutes = Math.round((Date.parse(iso) - now) / 60_000);
+  if (Math.abs(minutes) < 60) return rtf.format(minutes, 'minute');
+  const hours = Math.round(minutes / 60);
+  if (Math.abs(hours) < 24) return rtf.format(hours, 'hour');
+  return rtf.format(Math.round(hours / 24), 'day');
+}

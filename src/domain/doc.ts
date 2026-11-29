@@ -10,6 +10,7 @@ import { RANKS } from './progression';
 import { rankTitleId } from './titles';
 import type {
   AchievementState,
+  BackupFrequency,
   NotificationToggles,
   ActiveTimer,
   BossProjectHistoryEntry,
@@ -98,7 +99,19 @@ export function emptyToggles(): NotificationToggles {
 }
 
 export function emptySettings(): Settings {
-  return { theme: 'system', onboarded: false, dailyNudgeTime: '19:00', quietHoursStart: '22:00', quietHoursEnd: '07:00', notificationToggles: emptyToggles() };
+  return {
+    theme: 'system',
+    onboarded: false,
+    dailyNudgeTime: '19:00',
+    quietHoursStart: '22:00',
+    quietHoursEnd: '07:00',
+    notificationToggles: emptyToggles(),
+    autoBackup: 'daily',
+    backupFolder: null,
+    lastBackupAt: null,
+    backupFailedAt: null,
+    deviceId: newId(),
+  };
 }
 
 export function emptyDoc(): HabitualDoc {
@@ -238,6 +251,11 @@ function readSettings(raw: unknown): Settings {
     quietHoursStart: time(r.quietHoursStart, base.quietHoursStart),
     quietHoursEnd: time(r.quietHoursEnd, base.quietHoursEnd),
     notificationToggles: Object.fromEntries(Object.entries(emptyToggles()).map(([k, v]) => [k, bool(toggles[k], v)])) as unknown as NotificationToggles,
+    autoBackup: oneOf<BackupFrequency>(r.autoBackup, ['off', 'daily', 'weekly', 'monthly'], 'daily'),
+    backupFolder: typeof obj(r.backupFolder).uri === 'string' ? { uri: obj(r.backupFolder).uri as string, name: str(obj(r.backupFolder).name, '') } : null,
+    lastBackupAt: strOrNull(r.lastBackupAt),
+    backupFailedAt: strOrNull(r.backupFailedAt),
+    deviceId: str(r.deviceId, base.deviceId),
   };
 }
 
