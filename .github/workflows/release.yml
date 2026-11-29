@@ -86,14 +86,19 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            # A release needs a real version: Android compares it to decide whether to update.
+            if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+              echo "::error::'$GITHUB_REF_NAME' is not a vMAJOR.MINOR.PATCH tag. Delete it and tag v1.0.0 (or the next version) instead; see RELEASING.md."
+              exit 1
+            fi
             echo "::warning::'$GITHUB_REF_NAME' is not a vX.Y.Z tag; building as 0.0.0."
             version="0.0.0"
           fi
           echo "name=$version" >> "$GITHUB_OUTPUT"
 
       # Android refuses an update whose versionCode isn't higher than the one
-      # installed, so a release tag must beat every earlier release tag and
-      # 2.1.0, the last version shipped by hand (android/app/build.gradle).
+      # installed, so a release tag must beat every earlier release tag
+      # (scripts/check-version.sh).
       - name: Check the version goes up
         if: startsWith(github.ref, 'refs/tags/')
         env:
@@ -166,7 +171,7 @@ jobs:
           **Install:** download the APK below and open it on the phone. Android
           will ask you to allow installing from this source the first time.
 
-          Requires Android 7.0 (API 24) or later.
+          Requires Android 10 (API 29) or later.
           NOTES
             gh release create "$TAG" "$APK" --draft --verify-tag --title "Habitual $TAG" --notes-file "$RUNNER_TEMP/notes.md"
           fi

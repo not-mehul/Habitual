@@ -101,9 +101,28 @@ Both come from the tag; there is nothing in the source to bump.
   It is major × 10 000 + minor × 100 + patch, so `1.2.3` is `10203`, which keeps
   rising while minor and patch stay under 100.
 
-Tags must be `vMAJOR.MINOR.PATCH`. Anything else, and any build without a tag,
-builds as `0.0.0` with a warning. A local build without `-PhabitualVersion` is `0.1.0`.
+Tags must be `vMAJOR.MINOR.PATCH`. A release tag of any other shape (`v1`) fails
+straight away and says so; a build started by hand without a tag builds as `0.0.0`
+with a warning. A local build without `-PhabitualVersion` is `0.1.0`.
 
 The release workflow refuses a tag whose `versionCode` isn't higher than every
 earlier release tag (`scripts/check-version.sh`), because Android won't
-install it as an update. The first release is `v0.1.0`.
+install it as an update. Any `vX.Y.Z` above `v0.0.9` can be the first release.
+
+---
+
+## When a release fails
+
+**"'v1' is not a vMAJOR.MINOR.PATCH tag"** (or, before that check existed,
+"v0.0.0 (versionCode 0) must be higher than v0.0.9"). The tag needs all three
+numbers. Delete the release and its tag on GitHub (**Releases → the release →
+Delete**, then **Tags → the tag → Delete**, or `git push --delete origin v1`), and
+release `v1.0.0` instead.
+
+**"Not attaching an unsigned APK to the published release"**. The four signing
+secrets aren't set, so the APK couldn't be signed, and an unsigned APK is never
+added to a release people can download. The unsigned build is still in the run's
+artifacts, for testing. Make the key and add the secrets (*The signing key* and
+*Building in CI* above), then open the failed run and press **Re-run jobs**: the
+APK is built again, signed, and attached to the same release. Nothing needs
+re-tagging.
