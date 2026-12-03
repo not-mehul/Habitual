@@ -48,6 +48,7 @@ class HabitualState {
   private skillMap = $derived(new Map(this.doc.skills.map((s) => [s.id, s])));
   private queue: Promise<unknown> = Promise.resolve();
   private listeners = new Set<Listener>();
+  private anyListeners = new Set<Listener>();
   private savedListeners = new Set<(doc: HabitualDoc) => void>();
   private timer: ReturnType<typeof setInterval> | undefined;
 
@@ -99,6 +100,12 @@ class HabitualState {
     return () => this.savedListeners.delete(listener);
   }
 
+  /** Called with the events of every change, said or not: for the reveal of a new rank or badge. */
+  onAnyEvents(listener: Listener): () => void {
+    this.anyListeners.add(listener);
+    return () => this.anyListeners.delete(listener);
+  }
+
   /** Called with the events of every saved change, for toasts and celebrations. */
   onEvents(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -135,6 +142,7 @@ class HabitualState {
         }
         const events = [...settled.events, ...result.events];
         if (events.length && !quiet) for (const listener of this.listeners) listener(events);
+        if (events.length) for (const listener of this.anyListeners) listener(events);
         return { value: result.value, events };
       });
     this.queue = go;

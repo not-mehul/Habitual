@@ -40,15 +40,21 @@ src/
                    boosts, the goal guardrail, vacation, skills, tasks (§5, §6, §8).
     doc.ts         The empty document, reading a stored one, and the XP audit.
     dates.ts       Local dates and ISO weeks as strings, immune to daylight saving.
+  art/           The artwork: glyphs.ts (one engraved glyph per rank and per
+                 badge family) and art.ts, which strikes each medal and rank
+                 emblem as SVG from them (see "The artwork" below).
   data/          The document on disk: one JSON file, written atomically.
   state/         habitual.svelte.ts runs engine changes in order and saves them;
                  backup.svelte.ts backs up to the chosen folder (as Ledger's);
                  ui.svelte.ts holds navigation, sheets and the toast.
-  lib/           Labels, toasts for engine events, shared actions, delight.
+  lib/           Labels, toasts for engine events, shared actions, delight,
+                 the badges nearest to winning (badges.ts) and the widgets'
+                 lines (widgetData.ts).
   components/    The screens: Today, Tasks, Skills, Profile, Settings, the
                  first run, sheets and forms.
   platform/      Theme, habitual:// links (links.ts is the suite's shared file),
-                 and the notification sync (@capacitor/local-notifications).
+                 the notification sync (@capacitor/local-notifications), and
+                 the home-screen widgets (widget.ts).
   i18n/          Every string, in en.ts. Another language is a new file with the same keys.
 tests/unit/      The engine, schedules, curves, the catalog, the document, links.
 tests/e2e/       Playwright.
@@ -63,6 +69,27 @@ The reconciler also runs on launch, on resume, when the page becomes visible, an
 ### The ledger is the truth
 
 Completions are append-only: Undo marks a record, never removes it. Each record snapshots what it changed (the due date, the skill's rust, the checklist), and Undo restores the snapshot of the first of today's records after the last completion still standing, so undoing in any order lands in the right state. On every load `auditTotals` re-derives all XP from the records plus overflow bonuses, so a total can't drift from its history.
+
+## The artwork
+
+Every Milestone Rank and every achievement has its own piece, drawn as SVG by `src/art/art.ts` and shown by `components/ui/Art.svelte`:
+
+- **Medals.** The frame says the rarity: a beaded Bronze coin, a Silver hexagon, a scalloped Gold rosette, a twelve-pointed Platinum star, and a rayed Mythic star lit in an aurora of amber, coral and sage. The glyph in the middle says the family (a flame for streaks, a stopwatch for speed, swords for Bosses; 50 glyphs in all), the ribbon says the target in its unit (`30D`, `100H`, `L50`, `2.5K`), and a guilloché rosette engraved behind the glyph is seeded from the achievement's id, so no two medals are the same.
+- **Rank emblems.** The shape says the era: a beaded seal (Foundations, bronze), a winged disc (Momentum, silver), a shield in laurels (Stewardship, sage), a crowned star (Mastery, gold) and a radiant sun (Legacy, aurora). Each of the 25 has its own glyph, from a blank tablet at Fresh Slate to infinity at Eternal Habitual, pips for its place in the era, and its numeral on a ribbon.
+- **Locked and won.** A piece not yet won keeps a dim hint of its metal (so a Gold waiting reads as Gold), with an amber ring for how far along it is. A hidden feat is plain stone with a question mark until found.
+- **Colours** are only `var(--art-…)`, mapped in `app.css` to the theme's tokens. Every piece carries `data-theme="dark"`, so the metals are the Dusk ones in either theme, as a coin looks the same on any table.
+- **The reveal.** A new rank, and every badge rarer than Bronze, is struck in its own card the moment it is won (`ArtCard.svelte`), one after another if several come at once. Bronze badges, which come often early on, are told by the toast. Any medal or emblem opens the same card to say what it takes, how far along it is and what it gives.
+
+`tests/unit/art.test.ts` checks that all 25 emblems and 138 medals are distinct, that every achievement has a family glyph, and that no piece uses a literal colour.
+
+## Widgets
+
+Two home-screen widgets, on Android only:
+
+- **Today** (3×2): today's XP against the goal with its meter, the streak, and the next three tasks due, overdue first.
+- **Rank & badges** (4×2): the rank's emblem, its title and era, the way to the next level, and the badge nearest to being won with its medal and progress.
+
+`src/platform/widget.ts` sends them their lines (`lib/widgetData.ts`) after every save, on launch and on resume, only when something changed. The art is the app's own SVG, painted to PNG in the WebView: each `var(--art-…)` is resolved from a probe and the image drawn to a canvas, with a locked medal dimmed and ringed as in the app. On the Android side `HabitualWidgetPlugin.java` keeps the lines in SharedPreferences and the PNGs in the app's files, so the widgets draw without the app running; `TodayWidget` and `RankWidget` lay them out in Dawn or Dusk colours (`values/widget_colors.xml`, `values-night/`). Tapping Today opens the app; tapping Rank & badges opens the profile (`habitual://profile`, an action only this app's own widget sends; any other unknown action still opens Today).
 
 ## Scope of this version
 
@@ -139,4 +166,4 @@ Restoring checks the app name, the checksum and the schema version, shows the pr
 
 ## Android
 
-`android/` follows Ledger's: Android 10 and later, R8 on release builds, the release key from `android/keystore.properties` or the `HABITUAL_KEYSTORE…` environment, and the version from the tag (`-PhabitualVersion`). The manifest registers `habitual://` and declares the sibling apps' schemes. `FolderSyncPlugin.java` is Ledger's folder plugin, unchanged but for its package and the JSON MIME type of a new backup file. `HabitualAppTest` drives the real WebView through the first run and checks the document survives a restart. The "Full checks" workflow builds both APKs and runs the emulator tests; it runs only when started by hand.
+`android/` follows Ledger's: Android 10 and later, R8 on release builds, the release key from `android/keystore.properties` or the `HABITUAL_KEYSTORE…` environment, and the version from the tag (`-PhabitualVersion`). The manifest registers `habitual://` and declares the sibling apps' schemes. `HabitualWidgetPlugin.java`, `TodayWidget.java` and `RankWidget.java` are the widgets, modelled on Ledger's. `FolderSyncPlugin.java` is Ledger's folder plugin, unchanged but for its package and the JSON MIME type of a new backup file. `HabitualAppTest` drives the real WebView through the first run and checks the document survives a restart. The "Full checks" workflow builds both APKs and runs the emulator tests; it runs only when started by hand.

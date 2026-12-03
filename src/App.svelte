@@ -22,6 +22,7 @@
   import CatalogSheet from './components/CatalogSheet.svelte';
   import TimerChip from './components/TimerChip.svelte';
   import TimerSheet from './components/TimerSheet.svelte';
+  import ArtCard from './components/ArtCard.svelte';
 
   type MainTab = Exclude<Tab, 'settings'>;
   const TABS: { id: MainTab; key: MessageKey; icon: Snippet }[] = [
@@ -141,6 +142,12 @@
     {#if ui.catalogOpen}<CatalogSheet />{/if}
     {#if ui.timerOpen}<TimerSheet />{/if}
     {#if ui.badgesOpen}{#await import('./components/BadgesSheet.svelte') then { default: BadgesSheet }}<BadgesSheet />{/await}{/if}
+    {#if ui.detail}<ArtCard item={ui.detail} onclose={() => (ui.detail = null)} />{/if}
+    {#if ui.reveals[0] && !ui.detail}
+      {#key ui.reveals.length}
+        <ArtCard item={ui.reveals[0]} reveal={{ more: ui.reveals.length - 1 }} onclose={() => (ui.reveals = ui.reveals.slice(1))} />
+      {/key}
+    {/if}
   {/if}
 </div>
 

@@ -1,12 +1,15 @@
 <script lang="ts">
-  // The Badge Cabinet (build guide §10): every accomplishment by category,
-  // its progress, its reward, and the hidden feats kept hidden until found.
+  // The Badge Cabinet (build guide §10): every medal on a shelf by
+  // category, struck for those won and in stone, with the way still to go,
+  // for the rest. The hidden feats stay hidden until found. A medal opens
+  // its own card.
   import { ACHIEVEMENTS, CATEGORIES, progressOf, type Category } from '../domain/achievements';
   import { facts } from '../domain/facts';
-  import { n, shortDate, t, type MessageKey } from '../i18n';
+  import { n, t } from '../i18n';
+  import { closest } from '../lib/badges';
   import { habitual } from '../state/habitual.svelte';
   import { ui } from '../state/ui.svelte';
-  import Icon from './ui/Icon.svelte';
+  import Art from './ui/Art.svelte';
   import Sheet from './ui/Sheet.svelte';
   import { Select } from 'dusk-dawn';
 
@@ -15,11 +18,29 @@
   const shown = $derived(ACHIEVEMENTS.filter((a) => a.category === category));
   const unlockedIn = (key: Category) => ACHIEVEMENTS.filter((a) => a.category === key && habitual.doc.achievements[a.id]).length;
   const total = $derived(Object.keys(habitual.doc.achievements).length);
+  const near = $derived(closest(habitual.doc, habitual.now, 4));
   const close = () => (ui.badgesOpen = false);
+  const open = (id: string) => (ui.detail = { kind: 'badge', id });
 </script>
 
 <Sheet title={t('badges.title')} onclose={close}>
   <p class="t-hint">{t('badges.count', { unlocked: total, total: ACHIEVEMENTS.length })}</p>
+
+  {#if near.length}
+    <h3 class="list-head">{t('badges.closest')}</h3>
+    <ul class="medal-grid is-shelf">
+      {#each near as { badge, count, fraction } (badge.id)}
+        <li>
+          <button type="button" class="medal dd-pressable" onclick={() => open(badge.id)}>
+            <Art {badge} locked progress={fraction} size={72} />
+            <span class="medal-title">{badge.title}</span>
+            <span class="medal-state tabular">{n(count)} / {n(badge.target)}</span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+
   <div class="field badge-cats">
     <span class="t-field-label" id="badgeCatLabel">{t('badges.categories')}</span>
     <Select
@@ -30,28 +51,19 @@
       onchange={(v) => (category = v)}
     />
   </div>
-  <ul class="badge-list" id="badgeList">
+  <ul class="medal-grid" id="badgeList">
     {#each shown as a (a.id)}
-      {@const state = habitual.doc.achievements[a.id]}
-      {@const masked = a.isHidden && !state}
-      {@const progress = progressOf(a, f)}
-      <li class="badge-row" class:is-unlocked={!!state} data-badge={a.id}>
-        <span class="badge-medal rarity-{a.tier.toLowerCase()}" aria-hidden="true"><Icon name={state ? 'award' : masked ? 'eyeOff' : 'circle'} size={20} /></span>
-        <span class="badge-text">
-          <span class="badge-title">{masked ? t('badges.hidden') : a.title}</span>
-          <span class="task-meta">
-            <span>{t(`rarity.${a.tier.toLowerCase()}` as MessageKey)}</span>
-            {#if !masked && a.rewardTitle}<span>{t('badges.titleReward', { title: a.rewardTitle })}</span>{/if}
-            {#if !masked && a.rewardReroll}<span>{t('ranks.reroll')}</span>{/if}
+      {@const won = !!habitual.doc.achievements[a.id]}
+      {@const masked = a.isHidden && !won}
+      {@const count = progressOf(a, f)}
+      <li data-badge={a.id}>
+        <button type="button" class="medal dd-pressable" class:is-won={won} onclick={() => open(a.id)}>
+          <Art badge={a} locked={!won} progress={!won && !masked && a.target > 1 ? count / a.target : undefined} size={72} />
+          <span class="medal-title">{masked ? t('badges.hidden') : a.title}</span>
+          <span class="medal-state tabular">
+            {#if won}{t('badges.won')}{:else if masked}{t('badges.found')}{:else if a.target > 1}{n(count)} / {n(a.target)}{:else}{t('badges.notYet')}{/if}
           </span>
-          {#if !masked}<span class="badge-desc">{a.description}</span>{/if}
-          {#if state}
-            <span class="t-data-small">{t('badges.unlocked', { date: shortDate(state.unlockedAt.slice(0, 10)) })}</span>
-          {:else if !masked && a.target > 1}
-            <span class="meter" role="progressbar" aria-label={a.title} aria-valuemin={0} aria-valuemax={a.target} aria-valuenow={progress}><span class="meter-fill" style:width="{(progress / a.target) * 100}%"></span></span>
-            <span class="t-data-small tabular">{n(progress)} / {n(a.target)}</span>
-          {/if}
-        </span>
+        </button>
       </li>
     {/each}
   </ul>

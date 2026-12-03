@@ -36,6 +36,9 @@ export const TOAST_ACTION_MS = 6000;
 /** --dur-exit */
 const TOAST_EXIT_MS = 160;
 
+/** A medal or a rank emblem, to show in its own card. */
+export type ArtRef = { kind: 'badge'; id: string } | { kind: 'rank'; index: number };
+
 /** What the task form is doing: a new task (optionally in a skill), or editing one. */
 export type TaskFormState = { mode: 'create'; skillId?: string } | { mode: 'edit'; taskId: string };
 /** What the skill form is doing. */
@@ -59,6 +62,10 @@ class UiState {
   energy = $state.raw<EnergyFilter>(NO_FILTER);
   catalogOpen = $state(false);
   badgesOpen = $state(false);
+  /** The medal or rank emblem open in its detail card. */
+  detail = $state.raw<ArtRef | null>(null);
+  /** New badges and ranks waiting to be revealed, one card at a time. */
+  reveals = $state.raw<ArtRef[]>([]);
   /** A skill just made from inside the task form, for the form to pick. */
   newSkillId = $state<string | null>(null);
   toast = $state.raw<Toast | null>(null);
