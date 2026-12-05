@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { onboard, toast } from './helpers';
+import { onboard, openAnytime, toast } from './helpers';
 
 // Phase 3: the timer, the Energy Filter, Quick Pick and Boss Projects.
 // The clock is Playwright's, so minutes and weeks pass on demand, and
@@ -81,6 +81,7 @@ test('a Boss Project spawns in a new week, and falls at 2.5×', async ({ page })
 
 test('a finished day is settled on the next launch', async ({ page }) => {
   await onboard(page, ['kitchen'], 75);
+  await openAnytime(page);
   const row = page.locator('#view-today .task-row', { hasText: 'Wipe down counters' });
   for (let i = 0; i < 5; i++) {
     await row.locator('.task-check').click();

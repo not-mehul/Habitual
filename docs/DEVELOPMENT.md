@@ -93,9 +93,11 @@ Two dusk-dawn voices stay, in few places: the italic serif hint (`t-hint`), for 
 
 **Shared pieces** in `components/ui/`:
 
-- `SectionHead` is the heading over every list: a title, a count, anything small after it (`extra`), and, given `ontoggle`, the button that folds the list with a chevron and `aria-expanded`.
+- `SectionHead` is the heading over every list: a title, a count, anything small after it (`extra`), `tone="danger"` for the one red count on a screen (Today's Overdue), and, given `ontoggle`, the button that folds the list with a chevron and `aria-expanded`.
 - `Medal` is one badge in a `ul.medal-grid`: its art, its name and where it stands; pressing it opens the badge's card.
 - `Art` draws one medal or rank emblem at any size (see below).
+
+**Today**, top to bottom: a greeting and the date (the tagline only until the first task is done); the goal ring with the XP inside, the streak, freezes and boosts as one labelled strip, and the level; notices; the Boss Project, marked by a thin red edge, its title opening it and the timer its one button; the Filter and Quick pick chips; Overdue (only when something is, quiet, with a red count); To do today; Any time (folded while anything is due, unless opened); the week ahead (folded); Done today.
 
 **Styles** live in `src/styles/`, one file per area, imported in order by `app.css`. A rule used by two areas goes in `base.css`.
 

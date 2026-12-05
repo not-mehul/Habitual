@@ -15,12 +15,14 @@
     open?: boolean;
     ontoggle?: () => void;
     extra?: Snippet;
+    /** `danger` turns the count red: the one alarm on a quiet list. */
+    tone?: 'danger';
   };
-  let { title, count, level = 'h3', icon, id, open = false, ontoggle, extra }: Props = $props();
+  let { title, count, level = 'h3', icon, id, open = false, ontoggle, extra, tone }: Props = $props();
 </script>
 
 {#snippet body()}
-  {#if icon}<Icon name={icon} size={16} />{/if}{title}{#if count !== undefined}<span class="badge">{count}</span>{/if}{@render extra?.()}
+  {#if icon}<Icon name={icon} size={16} />{/if}{title}{#if count !== undefined}<span class="badge" class:is-danger={tone === 'danger'}>{count}</span>{/if}{@render extra?.()}
 {/snippet}
 
 {#if ontoggle}

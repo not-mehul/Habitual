@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { onboard, toast } from './helpers';
+import { onboard, openAnytime, toast } from './helpers';
 
 // Phase 4: achievements, the badge cabinet, Insights and notification settings.
 
@@ -10,6 +10,7 @@ test.beforeEach(async ({ page }) => {
 
 test('the first chore unlocks a feat, kept in the badge cabinet', async ({ page }) => {
   await onboard(page, ['kitchen']);
+  await openAnytime(page);
   await page.locator('#view-today .task-row', { hasText: 'Wipe down counters' }).locator('.task-check').click();
   await expect(toast(page)).toContainText('Feat unlocked: First Step');
   await page.click('#tab-profile');

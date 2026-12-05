@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { onboard, openApp, toast } from './helpers';
+import { onboard, openAnytime, openApp, toast } from './helpers';
 
 test('first run makes skills and tasks from the catalog', async ({ page }) => {
   await onboard(page, ['kitchen', 'laundry'], 250);
@@ -35,6 +35,7 @@ test('starting empty, then adding a skill and a task by hand', async ({ page }) 
 
 test('completing a task earns XP, and Undo takes it back', async ({ page }) => {
   await onboard(page, ['kitchen']);
+  await openAnytime(page);
   const row = page.locator('.task-row', { hasText: 'Wipe down counters' });
   await row.locator('.task-check').click();
   await expect(toast(page)).toContainText('+15 XP');
@@ -43,7 +44,7 @@ test('completing a task earns XP, and Undo takes it back', async ({ page }) => {
   await page.locator('#doneToday .btn-icon').first().click();
   await expect(toast(page)).toContainText('Undone');
   await expect(page.locator('#doneToday')).toHaveCount(0);
-  await expect(page.locator('.day-xp .t-verdict')).toHaveText('0');
+  await expect(page.locator('.day-xp-value')).toHaveText('0');
 });
 
 test('a duration task asks how long it took', async ({ page }) => {

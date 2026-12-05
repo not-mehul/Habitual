@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { onboard, toast } from './helpers';
+import { onboard, openAnytime, toast } from './helpers';
 
 // Phase 5: the save file, its checks, and a restore through its preview.
 
@@ -18,6 +18,7 @@ async function saveCopy(page: import('@playwright/test').Page, path: string) {
 
 test('a saved copy restores after everything changed', async ({ page }, info) => {
   await onboard(page, ['kitchen']);
+  await openAnytime(page);
   await page.locator('#view-today .task-row', { hasText: 'Wipe down counters' }).locator('.task-check').click();
   await expect(page.locator('#doneToday li')).toHaveCount(1);
   const file = info.outputPath('backup.json');
