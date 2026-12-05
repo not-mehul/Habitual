@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Step 5: the checklist, a reminder and notes.
+  // Step 5: the checklist, up to three reminders and notes.
   import { TimeField } from 'dusk-dawn';
+  import { MAX_REMINDERS } from '../../domain/engine-input';
   import { t } from '../../i18n';
   import Icon from '../ui/Icon.svelte';
   import type { TaskDraft } from './draft.svelte';
@@ -41,14 +42,15 @@
 </div>
 {#if draft.mode !== 'REPEATABLE_ANYTIME'}
   <div class="field">
-    <span class="t-field-label" id="reminderLabel">{t('form.reminder')}</span>
-    {#if draft.reminder}
+    <span class="t-field-label" id="reminderLabel">{t('form.reminders')}</span>
+    {#each draft.reminders as time, i (i)}
       <div class="sub-add">
-        <TimeField id="reminderTime" value={draft.reminder} label={t('form.reminder')} onchange={(v: string) => (draft.reminder = v)} />
-        <button type="button" class="btn btn-muted" onclick={() => (draft.reminder = null)}>{t('action.remove')}</button>
+        <TimeField id={i === 0 ? 'reminderTime' : `reminderTime${i + 1}`} value={time} label={t('form.reminderN', { n: i + 1 })} onchange={(v: string) => (draft.reminders = draft.reminders.map((x, j) => (j === i ? v || x : x)))} />
+        <button type="button" class="btn btn-muted" onclick={() => (draft.reminders = draft.reminders.filter((_, j) => j !== i))}>{t('action.remove')}</button>
       </div>
-    {:else}
-      <button type="button" class="btn btn-muted" id="addReminder" onclick={() => (draft.reminder = '09:00')}>{t('form.addReminder')}</button>
+    {/each}
+    {#if draft.reminders.length < MAX_REMINDERS}
+      <button type="button" class="btn btn-muted" id="addReminder" onclick={() => draft.addReminder()}>{t(draft.reminders.length ? 'form.addAnotherReminder' : 'form.addReminder')}</button>
     {/if}
     <p class="field-hint">{t('form.reminderHint')}</p>
   </div>

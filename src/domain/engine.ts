@@ -25,6 +25,7 @@ import {
   type XPResult,
 } from './progression';
 import { dueDateAfterCompletion, initialDueDate, nextOccurrenceAfter } from './schedule';
+import { cleanReminders } from './engine-input';
 import type {
   CompletionRecord,
   DailySummary,
@@ -899,12 +900,11 @@ export interface TaskInput {
   /** First due date for ROLLING and ONE_OFF (and the earliest for FIXED). */
   startDate: LocalDate | null;
   subTasks: SubTask[];
-  /** HH:MM for a reminder on the due date; never for an any-time task. */
-  reminderTime?: string | null;
+  /** HH:MM times for reminders on the due date, up to three; never for an any-time task. */
+  reminderTimes?: string[];
 }
 
-const reminderFor = (input: TaskInput) =>
-  input.scheduleMode === 'REPEATABLE_ANYTIME' || !input.reminderTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.reminderTime) ? null : input.reminderTime;
+const remindersFor = (input: TaskInput) => (input.scheduleMode === 'REPEATABLE_ANYTIME' ? [] : cleanReminders(input.reminderTimes ?? []));
 
 function cleanTime(cfg: TaskInput['timeXPConfig']): TimeXPConfig {
   const minutes = (n: number | null, lo: number) => (n === null || !Number.isFinite(n) ? null : Math.max(lo, Math.round(n)));
@@ -930,7 +930,8 @@ function makeTask(input: TaskInput, catalogKey: string | null, today: LocalDate,
     scheduleMode: input.scheduleMode,
     scheduleRule: input.scheduleRule,
     nextDueDate: initialDueDate(input.scheduleMode, input.scheduleRule, today, input.startDate && input.startDate >= today ? input.startDate : null),
-    reminderTime: reminderFor(input),
+    reminderTimes: remindersFor(input),
+    pinned: false,
     isBoostedThisWeek: false,
     boostWeek: null,
     subTasks: input.subTasks.filter((s) => s.title.trim()).map((s) => ({ ...s, title: s.title.trim() })),
@@ -967,7 +968,7 @@ export function updateTask(doc: HabitualDoc, id: string, input: TaskInput, now: 
     scheduleMode: input.scheduleMode,
     scheduleRule: input.scheduleRule,
     nextDueDate,
-    reminderTime: reminderFor(input),
+    reminderTimes: remindersFor(input),
     subTasks: input.subTasks.filter((s) => s.title.trim()).map((s) => ({ ...s, title: s.title.trim() })),
   };
   const events: EngineEvent[] = [];
@@ -1091,6 +1092,12 @@ export function moveDueDate(doc: HabitualDoc, id: string, date: LocalDate): Resu
   if (!task) throw new RuleError('not-found');
   if (!canSnooze(task)) throw new RuleError('no-due-date');
   return { doc: { ...doc, tasks: doc.tasks.map((t) => (t.id === id ? { ...t, nextDueDate: date } : t)) }, events: [], value: task.nextDueDate };
+}
+
+/** Keeps a task at the top of its list on Today and in Tasks, or lets it go back in order. */
+export function setTaskPinned(doc: HabitualDoc, id: string, pinned: boolean): Result {
+  if (!doc.tasks.some((t) => t.id === id)) throw new RuleError('not-found');
+  return { doc: { ...doc, tasks: doc.tasks.map((t) => (t.id === id ? { ...t, pinned } : t)) }, events: [], value: undefined };
 }
 
 export function toggleSubTask(doc: HabitualDoc, taskId: string, subTaskId: string): Result {

@@ -214,6 +214,10 @@ class HabitualState {
     return this.run((doc, now) => engine.applyBoost(doc, taskId, now));
   }
 
+  pin(taskId: string, pinned: boolean) {
+    return this.run((doc) => engine.setTaskPinned(doc, taskId, pinned));
+  }
+
   /** Lets a due recurring task go this time; resolves to the date it was due, for Undo. */
   skip(taskId: string) {
     return this.run((doc, now) => engine.skipTask(doc, taskId, now));

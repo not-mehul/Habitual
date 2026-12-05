@@ -53,7 +53,7 @@ describe('the plan (§9)', () => {
 
   it('reminds of a task on its due date, and warns a day before a Boss runs out', () => {
     const fx = started('2026-11-02', { scheduleMode: 'ROLLING', scheduleRule: { kind: 'rolling', days: 3 }, startDate: '2026-11-04' });
-    let doc: HabitualDoc = { ...fx.doc, tasks: fx.doc.tasks.map((t) => ({ ...t, reminderTime: '23:30' })) };
+    let doc: HabitualDoc = { ...fx.doc, tasks: fx.doc.tasks.map((t) => ({ ...t, reminderTimes: ['23:30'] })) };
     doc = {
       ...doc,
       bossProjectState: { ...doc.bossProjectState, status: 'ACTIVE', activeTaskId: fx.task.id, expiresAtTimestamp: at('2026-11-09', 9).toISOString() },
@@ -81,7 +81,7 @@ describe('while the app stays closed', () => {
 
   it('reminds of a Fixed task on its days ahead, from today if it is overdue', () => {
     const fx = started('2026-11-02', { scheduleMode: 'FIXED', scheduleRule: { kind: 'weekdays', days: [1] }, startDate: '2026-10-26' });
-    const doc: HabitualDoc = { ...fx.doc, tasks: fx.doc.tasks.map((t) => ({ ...t, reminderTime: '08:00', nextDueDate: '2026-10-26' })) };
+    const doc: HabitualDoc = { ...fx.doc, tasks: fx.doc.tasks.map((t) => ({ ...t, reminderTimes: ['08:00'], nextDueDate: '2026-10-26' })) };
     const plan = planNotifications(doc, at('2026-11-03', 7));
     expect(kinds(plan, 'taskReminder').map((n) => local(n.at))).toEqual(['11/9 08:00', '11/16 08:00', '11/23 08:00', '11/30 08:00']);
   });
@@ -91,7 +91,7 @@ describe('while the app stays closed', () => {
     const doc: HabitualDoc = {
       ...fx.doc,
       settings: { ...fx.doc.settings, dayEndsAt: 3, notificationToggles: { ...fx.doc.settings.notificationToggles, quietHours: false } },
-      tasks: fx.doc.tasks.map((t) => ({ ...t, reminderTime: '01:30' })),
+      tasks: fx.doc.tasks.map((t) => ({ ...t, reminderTimes: ['01:30'] })),
     };
     // 01:00 on the 3rd is still the 2nd's day, whose nudge has gone by.
     const plan = planNotifications(doc, at('2026-11-03', 1));

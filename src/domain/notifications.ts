@@ -142,11 +142,11 @@ export function planNotifications(doc: HabitualDoc, now: Date): PlannedNotificat
   if (on.taskReminders) {
     const horizon = addDays(today, PLAN_DAYS);
     for (const task of doc.tasks) {
-      if (task.isArchived || !task.reminderTime || !task.nextDueDate) continue;
+      if (task.isArchived || !task.reminderTimes.length || !task.nextDueDate) continue;
       const rule = task.scheduleMode === 'FIXED' && task.scheduleRule && task.scheduleRule.kind !== 'rolling' ? task.scheduleRule : null;
       let date: LocalDate | null = task.nextDueDate;
       for (let n = 0; date && date <= horizon && n < REMINDERS_PER_TASK; n++) {
-        if (date >= today) push('taskReminder', `${task.id}:${date}`, on_(date, task.reminderTime), task.title, undefined, task.id);
+        if (date >= today) for (const time of task.reminderTimes) push('taskReminder', `${task.id}:${date}:${time}`, on_(date, time), task.title, undefined, task.id);
         date = rule ? nextOccurrenceAfter(rule, date < today ? addDays(today, -1) : date) : null;
       }
     }

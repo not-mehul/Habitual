@@ -27,7 +27,10 @@ export function spawnChance(dryWeeks: number): number {
 /** Non-archived Hard tasks in live skills, less those re-rolled away this cycle. */
 export function bossCandidates(doc: HabitualDoc, exclude: readonly string[] = doc.bossProjectState.rejectedTaskIds): Task[] {
   const live = new Set(doc.skills.filter((s) => !s.isArchived).map((s) => s.id));
-  return doc.tasks.filter((t) => t.effortTier === 'HARD' && !t.isArchived && live.has(t.skillId) && !exclude.includes(t.id));
+  const of = (tier: Task['effortTier']) => doc.tasks.filter((t) => t.effortTier === tier && !t.isArchived && live.has(t.skillId) && !exclude.includes(t.id));
+  const hard = of('HARD');
+  // The guide's optional fallback (§7.2), when the person turns it on: Medium tasks, only while there's no Hard one.
+  return hard.length || !doc.settings.bossMediumFallback ? hard : of('MEDIUM');
 }
 
 /** w_i: neglected chores weigh more (§7.2 step 3). */
