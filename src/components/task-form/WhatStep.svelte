@@ -4,6 +4,7 @@
   import { t } from '../../i18n';
   import { habitual } from '../../state/habitual.svelte';
   import { ui } from '../../state/ui.svelte';
+  import Icon from '../ui/Icon.svelte';
   import type { TaskDraft } from './draft.svelte';
 
   let { draft }: { draft: TaskDraft } = $props();
@@ -21,5 +22,5 @@
   {:else}
     <p class="field-hint">{t('form.noSkills')}</p>
   {/if}
-  <button type="button" class="btn btn-muted" onclick={() => (ui.skillForm = { mode: 'create' })}>{t('skill.new')}</button>
+  <button type="button" class="link-action" onclick={() => (ui.skillForm = { mode: 'create' })}><Icon name="plus" size={14} />{t('skill.new')}</button>
 </div>

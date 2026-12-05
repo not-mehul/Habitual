@@ -94,6 +94,8 @@ Two dusk-dawn voices stay, in few places: the italic serif hint (`t-hint`), for 
 **Shared pieces** in `components/ui/`:
 
 - `SectionHead` is the heading over every list: a title, a count, anything small after it (`extra`), `tone="danger"` for the one red count on a screen (Today's Overdue), and, given `ontoggle`, the button that folds the list with a chevron and `aria-expanded`.
+- `Sheet` takes `actions` (small icon buttons in its header, such as Edit) and `footer` (the one main action, with at most one secondary beside it, held at the sheet's foot while the body scrolls). A destructive or rare action (Archive) is a quiet `text-action` line at the end of the body, not a button. The task, skill, catalog and form sheets work this way.
+- `link-action` is an inline action inside a field ("+ New skill"): a word in amber, not another button.
 - `Medal` is one badge in a `ul.medal-grid`: its art, its name and where it stands; pressing it opens the badge's card.
 - `Art` draws one medal or rank emblem at any size (see below).
 
@@ -102,6 +104,8 @@ Two dusk-dawn voices stay, in few places: the italic serif hint (`t-hint`), for 
 **Task rows** carry one line under the title: the skill's icon (its name is there for screen readers and as a tooltip; left out on Tasks, which is grouped by skill), a pill only for Hard work, and when the task is due or how it repeats. **Tasks** has a search over titles and notes, and its skill headings stay under the tab bar while their lists scroll (`SectionHead sticky`, backed edge to edge once stuck, as the tab bar is). Ticking a task off gives a light haptic tick on the phone, a fuller one when the moment is celebrated (`platform/haptics.ts`, `@capacitor/haptics`).
 
 **Profile** looks forward: the rank and the next one, the tokens as four small chips (each opens what it is, in an `InfoSheet`), a "Your plan" row that opens `PlanSheet` (the Daily XP Goal, Vacation Mode and the title worn), the badges won and nearly won, the ranks in a strip, and the record, showing only figures that have begun. The badge cabinet picks a category from one sideways-scrolling row of chips (`short` names, with counts), with the full name over the grid.
+
+**The first run** keeps its way forward in dusk-dawn's docked `.action-bar`: Back or Start empty, a count of what is chosen, and Next or Begin.
 
 **Styles** live in `src/styles/`, one file per area, imported in order by `app.css`. A rule used by two areas goes in `base.css`.
 

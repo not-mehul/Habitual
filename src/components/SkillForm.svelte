@@ -45,7 +45,12 @@
 </script>
 
 <Sheet title={editing ? t('skill.edit') : t('skill.new')} onclose={close}>
+  {#snippet footer()}
+    <button type="button" class="btn btn-muted" onclick={close}>{t('action.cancel')}</button>
+    <button type="submit" form="skillForm" class="btn btn-primary" id="saveSkill" disabled={!name.trim()}>{t('skill.save')}</button>
+  {/snippet}
   <form
+    id="skillForm"
     class="task-form"
     onsubmit={(e) => {
       e.preventDefault();
@@ -68,10 +73,6 @@
       <span class="t-field-label">{t('skill.freshness')}</span>
       <Stepper id="freshnessStepper" value={freshness} min={3} max={30} label={t('skill.freshness')} unit={' ' + t('unit.days')} onchange={(v) => (freshness = v)} />
       <p class="field-hint">{t('skill.freshnessHint', { count: freshness })}</p>
-    </div>
-    <div class="btn-row">
-      <button type="button" class="btn btn-muted" onclick={close}>{t('action.cancel')}</button>
-      <button type="submit" class="btn btn-primary" id="saveSkill" disabled={!name.trim()}>{t('skill.save')}</button>
     </div>
   </form>
 </Sheet>

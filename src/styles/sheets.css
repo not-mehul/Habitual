@@ -61,9 +61,6 @@
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border-faint);
 }
-.icon-actions {
-  margin: var(--space-4) 0;
-}
 .complete-preview {
   display: flex;
   flex-direction: column;
@@ -71,4 +68,43 @@
   gap: var(--space-1);
   margin: var(--space-4) 0;
   color: var(--text-heading);
+}
+
+/* A sheet's header actions sit beside Close; its footer holds the one main
+   action (and a secondary one), always in reach while the body scrolls. */
+.sheet-head-actions {
+  display: flex;
+  margin-left: auto;
+}
+.sheet-body.has-foot {
+  padding-bottom: var(--space-4);
+}
+.sheet-foot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5) calc(var(--space-3) + var(--inset-bottom));
+  border-top: 1px solid var(--border-faint);
+  background: var(--sheet-bg);
+}
+.sheet-foot .btn-primary {
+  flex: 1;
+}
+/* A quiet action at a sheet's end: words, not a button-shaped box. */
+.text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin-top: var(--space-4);
+  padding: 0;
+  color: var(--text-dim);
+  font-size: 0.875rem;
+}
+.text-action:hover {
+  color: var(--text-body);
+}
+.text-action.is-danger:hover {
+  color: var(--danger);
 }
