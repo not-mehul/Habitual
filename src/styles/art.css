@@ -6,7 +6,8 @@
   flex-shrink: 0;
 }
 .art.is-locked {
-  filter: saturate(0.3) brightness(0.62);
+  /* Dimmed, but still plainly its metal: a goal to look forward to. */
+  filter: saturate(0.5) brightness(0.8);
 }
 .art-ring {
   position: absolute;

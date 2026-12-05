@@ -39,7 +39,7 @@ test('a saved copy restores after everything changed', async ({ page }, info) =>
   await expect(page.locator('#doneToday li')).toHaveCount(1);
   // Safe & Sound came with the first copy.
   await page.click('#tab-profile');
-  await expect(page.locator('#openBadges')).toContainText('unlocked');
+  await expect(page.locator('#view-profile .list-head', { hasText: 'Badge cabinet' })).not.toContainText('0 /');
 });
 
 test('a damaged or foreign file is refused, and nothing changes', async ({ page }, info) => {

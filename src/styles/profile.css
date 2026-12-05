@@ -39,6 +39,57 @@
 .stat-tile dd {
   color: var(--text-heading);
 }
+/* The record, smaller than a page of statistics: a number and its name. */
+.stat-grid.is-compact {
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+}
+.stat-grid.is-compact .stat-tile {
+  padding: var(--space-3) var(--space-2);
+}
+.stat-grid.is-compact dd {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+.stat-grid.is-compact dt {
+  text-align: center;
+}
+
+/* Tokens: four small chips, each opening what it is. */
+.token-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.token-row .icon {
+  color: var(--accent-amber);
+}
+.plan-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  text-align: left;
+}
+.info-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.info-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--accent-amber);
+}
+.info-value .t-stat {
+  color: var(--text-heading);
+}
 .goal-panel,
 .vacation-panel {
   display: flex;

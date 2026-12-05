@@ -1,20 +1,20 @@
 <script lang="ts">
-  // The profile: the rank's emblem and the next to win, the badges won and
-  // nearly won, the ranks in a strip, the record, tokens, the Daily XP
-  // Goal, Vacation Mode and titles.
+  // The profile, for looking forward: the rank's emblem and the next to win,
+  // the tokens as small chips that explain themselves, the badges won and
+  // nearly won, the ranks in a strip, and the record (only what has begun).
+  // The plan (goal, vacation, title) waits in its own sheet.
   import { ERAS, nextRank, profileProgress, profileXPForLevel, rankForLevel, rankName, RANKS } from '../domain/progression';
   import { titleInfo } from '../domain/titles';
   import { ACHIEVEMENTS } from '../domain/achievements';
   import { TOKEN_CAPS } from '../domain/engine';
-  import { MAX_DAILY_GOAL, MIN_DAILY_GOAL } from '../domain/doc';
-  import { longDate, n, t } from '../i18n';
-  import { fail } from '../lib/actions';
+  import type { IconName } from '../domain/icons';
+  import { longDate, n, t, type MessageKey } from '../i18n';
   import { habitual } from '../state/habitual.svelte';
   import { ui } from '../state/ui.svelte';
-  import DateField from './ui/DateField.svelte';
   import Icon from './ui/Icon.svelte';
-  import Stepper from './ui/Stepper.svelte';
   import Art from './ui/Art.svelte';
+  import InfoSheet from './ui/InfoSheet.svelte';
+  import PlanSheet from './PlanSheet.svelte';
   import { closest, latest } from '../lib/badges';
   import { boostAllowance } from '../domain/progression';
   import SectionHead from './ui/SectionHead.svelte';
@@ -29,45 +29,42 @@
   const timerHours = $derived(
     Math.floor(habitual.doc.completions.filter((r) => !r.isUndone && r.timerUsed).reduce((sum, r) => sum + r.durationSecondsLogged, 0) / 3600),
   );
-  const titles = $derived(p.unlockedTitleIds.map(titleInfo).filter((x) => !!x));
 
-  // The goal stepper holds a draft until saved.
-  let goalDraft = $state<number | null>(null);
-  const goalShown = $derived(goalDraft ?? p.pendingDailyXPGoal ?? p.activeDailyXPGoal);
-  async function saveGoal() {
-    if (goalDraft === null) return;
-    try {
-      const when = await habitual.setGoal(goalDraft);
-      goalDraft = null;
-      ui.notify(when === 'now' ? t('goal.setNow') : t('goal.pending', { goal: habitual.profile.pendingDailyXPGoal ?? habitual.profile.activeDailyXPGoal }), 'success');
-    } catch (err) {
-      fail(err);
-    }
-  }
+  // The record shows only what has begun: a wall of zeros says nothing.
+  const record = $derived(
+    (
+      [
+        [habitual.streak, 'profile.streak'],
+        [p.longestStreak, 'profile.longest'],
+        [p.totalGoalMetDays, 'profile.goalDays'],
+        [p.currentZeroRustStreak, 'profile.zeroRust'],
+        [bossesBeaten, 'profile.bosses'],
+        [p.currentBossWinStreak, 'profile.bossStreak'],
+        [p.longestBossWinStreak, 'profile.bossLongest'],
+        [timerHours, 'profile.timerHours'],
+      ] as [number, MessageKey][]
+    ).filter(([value]) => value > 0),
+  );
 
-  let vacationStart = $state<string | null>(null);
-  let vacationDays = $state(1);
-  async function startVacation() {
-    const start = vacationStart ?? habitual.today;
-    try {
-      await habitual.startVacation(start, vacationDays);
-      ui.notify(t('vacation.started', { count: vacationDays }), 'success');
-      vacationStart = null;
-      vacationDays = 1;
-    } catch (err) {
-      fail(err);
-    }
-  }
-  async function endVacation() {
-    const ok = await ui.confirm({ title: t('vacation.endTitle'), message: t('vacation.endMessage'), action: t('vacation.end') });
-    if (!ok) return;
-    try {
-      const refunded = await habitual.endVacation();
-      ui.notify(t('vacation.ended', { count: refunded }), 'info');
-    } catch (err) {
-      fail(err);
-    }
-  }
+  type Token = { id: string; icon: IconName; name: MessageKey; hint: MessageKey; value: string; domId?: string };
+  const tokens = $derived<Token[]>([
+    { id: 'freeze', icon: 'snowflake', name: 'token.freezes', hint: 'token.freezesHint', value: `${p.tokens.streakFreezes} / ${TOKEN_CAPS.streakFreezes}`, domId: 'freezeCount' },
+    { id: 'vacation', icon: 'umbrella', name: 'token.vacations', hint: 'token.vacationsHint', value: `${p.tokens.vacationDays} / ${TOKEN_CAPS.vacationDays}` },
+    { id: 'reroll', icon: 'dice', name: 'token.rerolls', hint: 'token.rerollsHint', value: `${p.tokens.rerollTokens} / ${TOKEN_CAPS.rerollTokens}` },
+    { id: 'boost', icon: 'zap', name: 'token.boosts', hint: 'token.boostsHint', value: `${p.weeklyBoosts.remaining} / ${boostAllowance(progress.level)}`, domId: 'boostCount' },
+  ]);
+  let tokenOpen = $state<string | null>(null);
+  const openToken = $derived(tokens.find((x) => x.id === tokenOpen));
+  let planOpen = $state(false);
+  const planLine = $derived(
+    [
+      t('plan.goal', { goal: n(p.pendingDailyXPGoal ?? p.activeDailyXPGoal) }),
+      p.vacation.isActive && p.vacation.endDate ? t('plan.vacation', { date: longDate(p.vacation.endDate) }) : null,
+      title ? t('plan.titled', { title: title.name }) : null,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  );
 
   const won = $derived(Object.keys(habitual.doc.achievements).length);
   const recent = $derived(latest(habitual.doc, 3));
@@ -113,6 +110,22 @@
     </button>
   {/if}
 
+  <ul class="token-row" aria-label={t('profile.tokens')}>
+    {#each tokens as tk (tk.id)}
+      <li>
+        <button type="button" class="chip tool-chip" title={t(tk.name)} aria-label={t('token.open', { name: t(tk.name), value: tk.value })} onclick={() => (tokenOpen = tk.id)}>
+          <Icon name={tk.icon} /><span class="tabular" id={tk.domId}>{tk.value}</span>
+        </button>
+      </li>
+    {/each}
+  </ul>
+
+  <button type="button" class="panel plan-row dd-pressable" id="openPlan" onclick={() => (planOpen = true)}>
+    <span class="settings-row-icon"><Icon name="calendar" /></span>
+    <span class="settings-row-text"><span class="settings-row-title">{t('plan.title')}</span><span class="settings-row-hint">{planLine}</span></span>
+    <Icon name="chevronRight" class="settings-row-chevron" />
+  </button>
+
   <SectionHead title={t('badges.title')} count="{won} / {ACHIEVEMENTS.length}" />
   <div class="panel badge-panel">
     {#if recent.length}
@@ -135,9 +148,7 @@
         {/each}
       </ul>
     {/if}
-    <button type="button" class="btn btn-secondary badge-open" id="openBadges" onclick={() => (ui.badgesOpen = true)}>
-      {t('badges.open')} · {t('badges.count', { unlocked: won, total: ACHIEVEMENTS.length })}
-    </button>
+    <button type="button" class="btn btn-secondary badge-open" id="openBadges" onclick={() => (ui.badgesOpen = true)}>{t('badges.open')}</button>
   </div>
 
   <SectionHead title={t('ranks.title')} count="{p.highestRankReached} / {RANKS.length}" />
@@ -155,85 +166,18 @@
   </ol>
 
   <SectionHead title={t('profile.record')} />
-  <dl class="hairline-grid stat-grid">
-    <div class="stat-tile"><dd class="t-stat tabular">{habitual.streak}</dd><dt class="t-field-label">{t('profile.streak')}</dt></div>
-    <div class="stat-tile"><dd class="t-stat tabular">{p.longestStreak}</dd><dt class="t-field-label">{t('profile.longest')}</dt></div>
-    <div class="stat-tile"><dd class="t-stat tabular">{p.totalGoalMetDays}</dd><dt class="t-field-label">{t('profile.goalDays')}</dt></div>
-    <div class="stat-tile"><dd class="t-stat tabular">{p.currentZeroRustStreak}</dd><dt class="t-field-label">{t('profile.zeroRust')}</dt></div>
-    <div class="stat-tile"><dd class="t-stat tabular">{bossesBeaten}</dd><dt class="t-field-label">{t('profile.bosses')}</dt></div>
-    <div class="stat-tile"><dd class="t-stat tabular">{p.currentBossWinStreak}</dd><dt class="t-field-label">{t('profile.bossStreak')}</dt></div>
-    <div class="stat-tile"><dd class="t-stat tabular">{p.longestBossWinStreak}</dd><dt class="t-field-label">{t('profile.bossLongest')}</dt></div>
-    <div class="stat-tile"><dd class="t-stat tabular">{timerHours}</dd><dt class="t-field-label">{t('profile.timerHours')}</dt></div>
-  </dl>
-
-  <SectionHead title={t('profile.tokens')} />
-  <div class="panel settings-group">
-    <div class="settings-row">
-      <span class="settings-row-icon"><Icon name="snowflake" /></span>
-      <span class="settings-row-text"><span class="settings-row-title">{t('token.freezes')}</span><span class="settings-row-hint">{t('token.freezesHint')}</span></span>
-      <span class="settings-row-value tabular" id="freezeCount">{p.tokens.streakFreezes} / {TOKEN_CAPS.streakFreezes}</span>
-    </div>
-    <div class="settings-row">
-      <span class="settings-row-icon"><Icon name="umbrella" /></span>
-      <span class="settings-row-text"><span class="settings-row-title">{t('token.vacations')}</span><span class="settings-row-hint">{t('token.vacationsHint')}</span></span>
-      <span class="settings-row-value tabular">{p.tokens.vacationDays} / {TOKEN_CAPS.vacationDays}</span>
-    </div>
-    <div class="settings-row">
-      <span class="settings-row-icon"><Icon name="dice" /></span>
-      <span class="settings-row-text"><span class="settings-row-title">{t('token.rerolls')}</span><span class="settings-row-hint">{t('token.rerollsHint')}</span></span>
-      <span class="settings-row-value tabular">{p.tokens.rerollTokens} / {TOKEN_CAPS.rerollTokens}</span>
-    </div>
-    <div class="settings-row">
-      <span class="settings-row-icon"><Icon name="zap" /></span>
-      <span class="settings-row-text"><span class="settings-row-title">{t('token.boosts')}</span><span class="settings-row-hint">{t('token.boostsHint')}</span></span>
-      <span class="settings-row-value tabular" id="boostCount">{p.weeklyBoosts.remaining} / {boostAllowance(progress.level)}</span>
-    </div>
-  </div>
-
-  <SectionHead title={t('goal.title')} />
-  <div class="panel goal-panel">
-    <Stepper id="goalStepper" value={goalShown} min={MIN_DAILY_GOAL} max={MAX_DAILY_GOAL} step={25} label={t('goal.title')} unit=" XP" onchange={(v) => (goalDraft = v)} />
-    <p class="field-hint">{p.firstActivityDate === null ? t('goal.hintNow') : t('goal.hintTomorrow')}</p>
-    {#if p.pendingDailyXPGoal !== null && goalDraft === null}
-      <p class="notice" role="status"><Icon name="clock" /><span class="notice-text"><span class="notice-title">{t('goal.pending', { goal: p.pendingDailyXPGoal })}</span></span></p>
-    {/if}
-    {#if goalDraft !== null && goalDraft !== (p.pendingDailyXPGoal ?? p.activeDailyXPGoal)}
-      <div class="btn-row">
-        <button type="button" class="btn btn-muted" onclick={() => (goalDraft = null)}>{t('action.cancel')}</button>
-        <button type="button" class="btn btn-secondary" id="saveGoal" onclick={saveGoal}>{t('goal.save')}</button>
-      </div>
-    {/if}
-  </div>
-
-  <SectionHead title={t('vacation.title')} />
-  <div class="panel vacation-panel">
-    {#if p.vacation.isActive && p.vacation.startDate && p.vacation.endDate}
-      <p class="t-body-small">{t('vacation.planned', { start: longDate(p.vacation.startDate), end: longDate(p.vacation.endDate) })}</p>
-      <p class="field-hint">{t('vacation.onDetail')}</p>
-      <div class="btn-row"><button type="button" class="btn btn-muted" id="endVacation" onclick={endVacation}>{t('vacation.end')}</button></div>
-    {:else if p.tokens.vacationDays > 0}
-      <div class="field">
-        <label class="t-field-label" for="vacationStart">{t('vacation.from')}</label>
-        <DateField id="vacationStart" value={vacationStart ?? habitual.today} min={habitual.today} onchange={(d) => (vacationStart = d)} />
-      </div>
-      <div class="field">
-        <span class="t-field-label">{t('vacation.days')}</span>
-        <Stepper value={vacationDays} min={1} max={p.tokens.vacationDays} label={t('vacation.days')} onchange={(v) => (vacationDays = v)} />
-      </div>
-      <p class="field-hint">{t('vacation.hint')}</p>
-      <div class="btn-row"><button type="button" class="btn btn-secondary" id="startVacation" onclick={startVacation}>{t('vacation.start')}</button></div>
-    {:else}
-      <p class="t-hint">{t('vacation.none')}</p>
-    {/if}
-  </div>
-
-  <SectionHead title={t('titles.title')} />
-  <div class="chip-row" role="radiogroup" aria-label={t('titles.title')}>
-    <button type="button" class="chip" role="radio" aria-checked={p.equippedTitleId === null} onclick={() => void habitual.equipTitle(null)}>{t('titles.none')}</button>
-    {#each titles as info (info.id)}
-      <button type="button" class="chip" role="radio" aria-checked={p.equippedTitleId === info.id} title={info.source} onclick={() => void habitual.equipTitle(info.id)}>{info.name}</button>
-    {/each}
-  </div>
-  <p class="field-hint">{t('titles.hintFeats')}</p>
-
+  {#if record.length}
+    <dl class="hairline-grid stat-grid is-compact">
+      {#each record as [value, key] (key)}
+        <div class="stat-tile"><dd class="tabular">{n(value)}</dd><dt class="t-field-label">{t(key)}</dt></div>
+      {/each}
+    </dl>
+  {:else}
+    <p class="t-hint">{t('profile.recordEmpty')}</p>
+  {/if}
 </section>
+
+{#if openToken}
+  <InfoSheet title={t(openToken.name)} icon={openToken.icon} value={openToken.value} text={t(openToken.hint)} onclose={() => (tokenOpen = null)} />
+{/if}
+{#if planOpen}<PlanSheet onclose={() => (planOpen = false)} />{/if}

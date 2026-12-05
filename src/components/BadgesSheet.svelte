@@ -10,7 +10,6 @@
   import { habitual } from '../state/habitual.svelte';
   import { ui } from '../state/ui.svelte';
   import Sheet from './ui/Sheet.svelte';
-  import { Select } from 'dusk-dawn';
   import SectionHead from './ui/SectionHead.svelte';
   import Medal from './ui/Medal.svelte';
 
@@ -38,16 +37,14 @@
     </ul>
   {/if}
 
-  <div class="field badge-cats">
-    <span class="t-field-label" id="badgeCatLabel">{t('badges.categories')}</span>
-    <Select
-      id="badgeCategory"
-      labelledby="badgeCatLabel"
-      value={category}
-      options={CATEGORIES.map((c) => ({ value: c.key, label: `${c.name} · ${unlockedIn(c.key)}/${ACHIEVEMENTS.filter((a) => a.category === c.key).length}` }))}
-      onchange={(v) => (category = v)}
-    />
+  <div class="cat-row" id="badgeCategory" role="radiogroup" aria-label={t('badges.categories')}>
+    {#each CATEGORIES as c (c.key)}
+      <button type="button" class="chip" role="radio" aria-checked={category === c.key} data-value={c.key} title={c.name} onclick={() => (category = c.key)}>
+        {c.short}<span class="cat-count tabular">{unlockedIn(c.key)}/{ACHIEVEMENTS.filter((a) => a.category === c.key).length}</span>
+      </button>
+    {/each}
   </div>
+  <SectionHead title={CATEGORIES.find((c) => c.key === category)?.name ?? ''} />
   <ul class="medal-grid" id="badgeList">
     {#each shown as a (a.id)}
       {@const won = !!habitual.doc.achievements[a.id]}
