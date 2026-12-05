@@ -19,6 +19,7 @@
   import QuickPick from './QuickPick.svelte';
   import { Select } from 'dusk-dawn';
   import { isFiltering, matchesFilter, NO_FILTER, type EnergyFilter } from '../domain/filters';
+  import SectionHead from './ui/SectionHead.svelte';
 
   const today = $derived(habitual.today);
   const p = $derived(habitual.profile);
@@ -169,7 +170,7 @@
   {#if habitual.tasks.length === 0}
     <EmptyState icon="list" title={t('today.emptyTitle')} text={t('today.emptyText')} action={t('catalog.open')} onaction={() => (ui.catalogOpen = true)} />
   {:else}
-    <h2 class="list-head">{t('today.todo')} {#if todo.length}<span class="badge">{todo.length}</span>{/if}</h2>
+    <SectionHead level="h2" title={t('today.todo')} count={todo.length || undefined} />
     {#if todo.length}
       <ul class="panel task-list" id="todoToday">
         {#each overdue as task (task.id)}<TaskRow {task} showDue />{/each}
@@ -179,9 +180,7 @@
       <p class="empty-match">{t('today.dueNone')}</p>
     {/if}
     {#if anytime.length}
-      <button type="button" class="list-head list-toggle" aria-expanded={anytimeOpen} onclick={() => (anytimeOpen = !anytimeOpen)}>
-        {t('today.anytime')} <span class="badge">{anytime.length}</span><Icon name="chevronDown" class={anytimeOpen ? 'is-open' : ''} />
-      </button>
+      <SectionHead title={t('today.anytime')} count={anytime.length} open={anytimeOpen} ontoggle={() => (anytimeOpen = !anytimeOpen)} />
       {#if anytimeOpen}
         <ul class="panel task-list">
           {#each anytime as task (task.id)}<TaskRow {task} />{/each}
@@ -189,9 +188,7 @@
       {/if}
     {/if}
     {#if upcoming.length}
-      <button type="button" class="list-head list-toggle" id="weekToggle" aria-expanded={weekOpen} onclick={() => (weekOpen = !weekOpen)}>
-        {t('today.upcoming')} <span class="badge">{upcoming.length}</span><Icon name="chevronDown" class={weekOpen ? 'is-open' : ''} />
-      </button>
+      <SectionHead id="weekToggle" title={t('today.upcoming')} count={upcoming.length} open={weekOpen} ontoggle={() => (weekOpen = !weekOpen)} />
       {#if weekOpen}
         <ul class="panel task-list is-quiet">
           {#each upcoming as task (task.id)}
@@ -210,9 +207,9 @@
   {/if}
 
   {#if done.length}
-    <button type="button" class="list-head list-toggle" id="doneToggle" aria-expanded={doneShown} onclick={() => (doneOpen = !doneShown)}>
-      {t('today.done')} <span class="badge">{done.length}</span><span class="done-sum tabular">+{n(doneXP)} XP</span><Icon name="chevronDown" class={doneShown ? 'is-open' : ''} />
-    </button>
+    <SectionHead id="doneToggle" title={t('today.done')} count={done.length} open={doneShown} ontoggle={() => (doneOpen = !doneShown)}>
+      {#snippet extra()}<span class="done-sum tabular">+{n(doneXP)} XP</span>{/snippet}
+    </SectionHead>
     {#if doneShown}
     <ul class="panel task-list" id="doneToday">
       {#each done as record (record.id)}

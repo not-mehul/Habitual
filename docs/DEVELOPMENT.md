@@ -15,6 +15,8 @@ Habitual follows [`habitual_functional_build_guide.md`](../habitual_functional_b
 | `npm run check` | Contrast in both themes, no literal colours, ESLint, `svelte-check` and the unit tests. CI runs it on every pull request. |
 | `npm test` | The unit tests (Vitest), mostly the rules engine. |
 | `npm run test:e2e` | A production build, then Playwright in Chromium at Pixel 7 size: the main flows, axe in both themes, and 200% text. |
+| `npm run test:visual` | A production build, then a screenshot of every main screen in Dusk and Dawn, compared with `tests/visual/screens.spec.ts-snapshots/`. Not in CI: fonts and anti-aliasing differ between machines, so run it here before and after UI work. |
+| `npm run test:visual:update` | The same, recording new screenshots. Use it only for a change you meant, and look at the new images before committing them. |
 | `npm run icons` | Renders every launcher icon from `assets/icon-source.svg`. |
 | `npm run android` | Build, sync and open Android Studio. |
 
@@ -51,13 +53,19 @@ src/
                  the badges nearest to winning (badges.ts) and the widgets'
                  lines (widgetData.ts).
   components/    The screens: Today, Tasks, Skills, Profile, Settings, the
-                 first run, sheets and forms.
+                 first run, sheets and forms. task-form/ holds the task form:
+                 one component per step, sharing one TaskDraft.
+    ui/            Small shared pieces: Art, Medal, SectionHead, Sheet,
+                   Stepper, DateField, EmptyState, Icon, Modal.
+  styles/        app.css imports one file per area (base, rows, today,
+                 skills, profile, sheets, badges, art…).
   platform/      Theme, habitual:// links (links.ts is the suite's shared file),
                  the notification sync (@capacitor/local-notifications), and
                  the home-screen widgets (widget.ts).
   i18n/          Every string, in en.ts. Another language is a new file with the same keys.
 tests/unit/      The engine, schedules, curves, the catalog, the document, links.
 tests/e2e/       Playwright.
+tests/visual/    Screenshot tests of every main screen (npm run test:visual).
 ```
 
 ### How a change happens
@@ -69,6 +77,29 @@ The reconciler also runs on launch, on resume, when the page becomes visible, an
 ### The ledger is the truth
 
 Completions are append-only: Undo marks a record, never removes it. Each record snapshots what it changed (the due date, the skill's rust, the checklist), and Undo restores the snapshot of the first of today's records after the last completion still standing, so undoing in any order lands in the right state. On every load `auditTotals` re-derives all XP from the records plus overflow bonuses, so a total can't drift from its history.
+
+## Writing the UI
+
+**Four text roles.** Every piece of text is one of these; reach for the role, not a new size.
+
+| Role | Looks | Classes | For |
+|---|---|---|---|
+| Title | Serif, upright | `t-page-title`, `t-section-heading`, `t-card-title`, `t-stat` | A screen, a card or sheet, a big number. |
+| Body | Sans | `task-title`, `t-body-small`, plain text | What a task or sentence says. |
+| Meta | Mono, small, normal case | `t-data-small`, `task-meta` | When, how much, which skill. |
+| Label | Mono, spaced capitals | `SectionHead`, `t-field-label` | The name of a list or a field. Never a sentence. |
+
+Two dusk-dawn voices stay, in few places: the italic serif hint (`t-hint`), for one line of help under a control or an empty list, and the tagline. Buttons stay in capitals, as in every suite app.
+
+**Shared pieces** in `components/ui/`:
+
+- `SectionHead` is the heading over every list: a title, a count, anything small after it (`extra`), and, given `ontoggle`, the button that folds the list with a chevron and `aria-expanded`.
+- `Medal` is one badge in a `ul.medal-grid`: its art, its name and where it stands; pressing it opens the badge's card.
+- `Art` draws one medal or rank emblem at any size (see below).
+
+**Styles** live in `src/styles/`, one file per area, imported in order by `app.css`. A rule used by two areas goes in `base.css`.
+
+**Before and after UI work**, run `npm run test:visual`. A change you meant shows as failing screenshots: look at them in `test-results/`, then record them with `npm run test:visual:update`.
 
 ## The artwork
 

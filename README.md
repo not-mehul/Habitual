@@ -86,6 +86,7 @@ npm install
 npm run dev          # the web build, for UI work and tests only
 npm run check        # tokens, lint, types and unit tests
 npm run test:e2e     # the production build in Chromium at phone size
+npm run test:visual  # screenshots of every screen, both themes, against the recorded ones
 npm run android      # build, sync and open Android Studio
 ```
 

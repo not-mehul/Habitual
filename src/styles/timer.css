@@ -1,0 +1,37 @@
+/* ─── The timer (style.md §8.19) ─────────────────────────────── */
+
+.app-timer {
+  margin-top: var(--space-3);
+}
+.timer-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  justify-content: center;
+  text-align: left;
+}
+.timer-task {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-heading);
+}
+.timer-big {
+  margin: var(--space-3) 0 var(--space-2);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: clamp(3rem, 14vw, 4.5rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-amber);
+}
+.timer-big.is-paused {
+  color: var(--text-dim);
+}
+.timer-big.is-over {
+  color: var(--text-heading);
+}
+.timer-line {
+  margin-bottom: var(--space-4);
+  text-align: center;
+}

@@ -1,0 +1,135 @@
+// The answers of the task form while it is open: one task being made or
+// edited, and what it becomes (a TaskInput) when saved.
+
+import { localDate } from '../../domain/dates';
+import { newId } from '../../domain/doc';
+import type { TaskInput } from '../../domain/engine';
+import type { EffortTier, FixedRule, ScheduleMode, SubTask, Task, TimeXPMode } from '../../domain/types';
+import type { MessageKey } from '../../i18n';
+
+export const STEPS = ['what', 'effort', 'schedule', 'time', 'details'] as const;
+export type Step = (typeof STEPS)[number];
+export const STEP_TITLE: Record<Step, MessageKey> = {
+  what: 'form.whatQ',
+  effort: 'form.effortQ',
+  schedule: 'form.scheduleQ',
+  time: 'form.timeQ',
+  details: 'form.detailsQ',
+};
+
+export class TaskDraft {
+  // A plain value: the date the form opened, never mutated.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  readonly today = localDate(new Date());
+  title: string;
+  skillId: string;
+  tier: EffortTier;
+  mode: ScheduleMode;
+  fixedKind: FixedRule['kind'];
+  weekdays: number[];
+  weeksInterval: number;
+  weeksDay: number;
+  monthDay: number;
+  monthInterval: number;
+  rollingDays: number;
+  startDate: string | null;
+  timeMode: TimeXPMode | 'NONE';
+  estimate: number;
+  target: number;
+  notes: string;
+  subTasks: SubTask[];
+  newSub = $state('');
+  reminder: string | null;
+
+  private readonly editing: Task | undefined;
+
+  constructor(editing: Task | undefined, skillId: string) {
+    this.editing = editing;
+    const er = editing?.scheduleRule;
+    const et = editing?.timeXPConfig;
+    this.title = $state(editing?.title ?? '');
+    this.skillId = $state(editing?.skillId ?? skillId);
+    this.tier = $state(editing?.effortTier ?? 'EASY');
+    this.mode = $state(editing?.scheduleMode ?? 'ROLLING');
+    this.fixedKind = $state(er && er.kind !== 'rolling' ? er.kind : 'weekdays');
+    this.weekdays = $state(er?.kind === 'weekdays' ? [...er.days] : [6]);
+    this.weeksInterval = $state(er?.kind === 'weeks' ? er.interval : 2);
+    this.weeksDay = $state(er?.kind === 'weeks' ? er.day : 6);
+    this.monthDay = $state(er?.kind === 'monthly' ? er.day : 1);
+    this.monthInterval = $state(er?.kind === 'monthly' ? er.interval : 1);
+    this.rollingDays = $state(er?.kind === 'rolling' ? er.days : 7);
+    this.startDate = $state(editing && (editing.scheduleMode === 'ROLLING' || editing.scheduleMode === 'ONE_OFF') ? editing.nextDueDate : null);
+    this.timeMode = $state(et?.enabled ? et.mode : 'NONE');
+    this.estimate = $state(et?.estimatedMinutes ?? 15);
+    this.target = $state(et?.targetMinutes ?? 10);
+    this.notes = $state(editing?.notes ?? '');
+    this.subTasks = $state(editing ? editing.subTasks.map((s) => ({ ...s })) : []);
+    this.reminder = $state(editing?.reminderTime ?? null);
+  }
+
+  get daysChosen(): boolean {
+    return this.mode !== 'FIXED' || this.fixedKind !== 'weekdays' || this.weekdays.length > 0;
+  }
+
+  get valid(): boolean {
+    return this.title.trim().length > 0 && !!this.skillId && this.daysChosen;
+  }
+
+  stepValid(step: Step): boolean {
+    return step === 'what' ? this.title.trim().length > 0 && !!this.skillId : step === 'schedule' ? this.daysChosen : true;
+  }
+
+  toggleDay(day: number): void {
+    this.weekdays = this.weekdays.includes(day) ? this.weekdays.filter((x) => x !== day) : [...this.weekdays, day];
+  }
+
+  addSub(): void {
+    const text = this.newSub.trim();
+    if (!text) return;
+    this.subTasks = [...this.subTasks, { id: newId(), title: text, isCompleted: false }];
+    this.newSub = '';
+  }
+
+  moveSub(i: number, by: number): void {
+    const j = i + by;
+    if (j < 0 || j >= this.subTasks.length) return;
+    const next = [...this.subTasks];
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    this.subTasks = next;
+  }
+
+  removeSub(id: string): void {
+    this.subTasks = this.subTasks.filter((s) => s.id !== id);
+  }
+
+  input(): TaskInput {
+    const er = this.editing?.scheduleRule;
+    const et = this.editing?.timeXPConfig;
+    const { mode, timeMode, today } = this;
+    let scheduleRule: TaskInput['scheduleRule'] = null;
+    if (mode === 'ROLLING') scheduleRule = { kind: 'rolling', days: this.rollingDays };
+    if (mode === 'FIXED') {
+      if (this.fixedKind === 'daily') scheduleRule = { kind: 'daily' };
+      else if (this.fixedKind === 'weekdays') scheduleRule = { kind: 'weekdays', days: [...this.weekdays].sort() };
+      else if (this.fixedKind === 'weeks') scheduleRule = { kind: 'weeks', interval: this.weeksInterval, day: this.weeksDay, anchor: er?.kind === 'weeks' ? er.anchor : today };
+      else scheduleRule = { kind: 'monthly', day: this.monthDay, interval: this.monthInterval, anchor: er?.kind === 'monthly' && er.interval === this.monthInterval ? er.anchor : today };
+    }
+    return {
+      skillId: this.skillId,
+      title: this.title,
+      notes: this.notes,
+      effortTier: this.tier,
+      timeXPConfig: {
+        enabled: timeMode !== 'NONE',
+        mode: timeMode === 'NONE' ? 'DURATION_ADDITIVE' : timeMode,
+        estimatedMinutes: timeMode === 'NONE' ? (et?.estimatedMinutes ?? null) : timeMode === 'SPEED_BONUS' ? this.target : this.estimate,
+        targetMinutes: timeMode === 'SPEED_BONUS' ? this.target : (et?.targetMinutes ?? null),
+      },
+      scheduleMode: mode,
+      scheduleRule,
+      startDate: mode === 'ROLLING' || mode === 'ONE_OFF' ? this.startDate : null,
+      subTasks: this.subTasks,
+      reminderTime: this.reminder,
+    };
+  }
+}

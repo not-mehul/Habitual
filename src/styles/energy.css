@@ -1,0 +1,45 @@
+/* ─── Energy Filter and Quick Pick ───────────────────────────── */
+
+.energy-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-2);
+}
+.energy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.energy-row .btn:last-child {
+  margin-left: auto;
+}
+.filter-count {
+  margin-left: var(--space-2);
+}
+.energy-options {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-faint);
+  border-radius: var(--corner-lg);
+}
+.btn .icon {
+  margin-right: var(--space-2);
+}
+.pick-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--corner-lg);
+  background: var(--panel-bg-faint);
+}
+.btn-block + .btn-block {
+  margin-top: var(--space-3);
+}

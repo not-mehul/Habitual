@@ -1,0 +1,80 @@
+/* ─── Skills ─────────────────────────────────────────────────── */
+
+.skill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+.skill-grid .panel {
+  margin: 0;
+}
+.skill-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  width: 100%;
+  height: 100%;
+  text-align: left;
+}
+.skill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--corner-md);
+  background: rgba(var(--accent-amber-rgb), 0.12);
+  color: var(--accent-amber);
+}
+.skill-icon.is-large {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--corner-lg);
+}
+.skill-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.skill-mastery {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.875rem;
+  color: var(--accent-amber);
+}
+.skill-level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  color: var(--accent-bright);
+}
+.stars .icon {
+  fill: currentColor;
+}
+.rust-at_risk {
+  color: var(--accent-amber);
+}
+.rust-rusty {
+  color: var(--danger);
+}
+.skills-hint {
+  margin-top: var(--space-4);
+}
+.skill-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.skill-hero > div {
+  flex: 1;
+  min-width: 0;
+}

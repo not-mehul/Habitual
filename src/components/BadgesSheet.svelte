@@ -9,9 +9,10 @@
   import { closest } from '../lib/badges';
   import { habitual } from '../state/habitual.svelte';
   import { ui } from '../state/ui.svelte';
-  import Art from './ui/Art.svelte';
   import Sheet from './ui/Sheet.svelte';
   import { Select } from 'dusk-dawn';
+  import SectionHead from './ui/SectionHead.svelte';
+  import Medal from './ui/Medal.svelte';
 
   const f = $derived(facts(habitual.doc, habitual.now));
   let category = $state<Category>('streak');
@@ -27,15 +28,11 @@
   <p class="t-hint">{t('badges.count', { unlocked: total, total: ACHIEVEMENTS.length })}</p>
 
   {#if near.length}
-    <h3 class="list-head">{t('badges.closest')}</h3>
+    <SectionHead title={t('badges.closest')} />
     <ul class="medal-grid is-shelf">
       {#each near as { badge, count, fraction } (badge.id)}
         <li>
-          <button type="button" class="medal dd-pressable" onclick={() => open(badge.id)}>
-            <Art {badge} locked progress={fraction} size={72} />
-            <span class="medal-title">{badge.title}</span>
-            <span class="medal-state tabular">{n(count)} / {n(badge.target)}</span>
-          </button>
+          <Medal {badge} locked progress={fraction} state="{n(count)} / {n(badge.target)}" onclick={() => open(badge.id)} />
         </li>
       {/each}
     </ul>
@@ -57,13 +54,15 @@
       {@const masked = a.isHidden && !won}
       {@const count = progressOf(a, f)}
       <li data-badge={a.id}>
-        <button type="button" class="medal dd-pressable" class:is-won={won} onclick={() => open(a.id)}>
-          <Art badge={a} locked={!won} progress={!won && !masked && a.target > 1 ? count / a.target : undefined} size={72} />
-          <span class="medal-title">{masked ? t('badges.hidden') : a.title}</span>
-          <span class="medal-state tabular">
-            {#if won}{t('badges.won')}{:else if masked}{t('badges.found')}{:else if a.target > 1}{n(count)} / {n(a.target)}{:else}{t('badges.notYet')}{/if}
-          </span>
-        </button>
+        <Medal
+          badge={a}
+          {won}
+          locked={!won}
+          progress={!won && !masked && a.target > 1 ? count / a.target : undefined}
+          title={masked ? t('badges.hidden') : a.title}
+          state={won ? t('badges.won') : masked ? t('badges.found') : a.target > 1 ? `${n(count)} / ${n(a.target)}` : t('badges.notYet')}
+          onclick={() => open(a.id)}
+        />
       </li>
     {/each}
   </ul>

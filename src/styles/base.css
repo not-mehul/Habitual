@@ -1,0 +1,116 @@
+@import 'dusk-dawn/tokens.css';
+@import 'dusk-dawn/components.css';
+
+/* Habitual's own layout. Every colour is a token (style.md §1); every
+   shared control comes from dusk-dawn's components.css. */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  /* Edge-to-edge: the --inset-* variables (components.css) hold the system bar insets. */
+  padding: var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left);
+}
+
+ul,
+ol,
+p,
+h1,
+h2,
+h3,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  /* Room at the bottom for the FAB. */
+  padding: 2.5rem 1.25rem 6.5rem;
+}
+@media (min-width: 640px) {
+  .container {
+    padding: 4rem 1.5rem 7rem;
+  }
+}
+
+.site-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.site-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.app-tabs {
+  margin-bottom: var(--space-5);
+}
+
+.panel {
+  margin-bottom: 1.25rem;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-soft);
+}
+.section-head h2 {
+  font-family: var(--font-serif);
+  font-size: 1.875rem;
+  line-height: 1.15;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--text-heading);
+  letter-spacing: -0.01em;
+}
+
+/* A list's heading: the section label style, with an optional count. */
+.list-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 var(--space-3);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.list-head .icon {
+  color: var(--accent-amber);
+}
+.list-toggle {
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+.list-toggle .icon:last-child {
+  margin-left: auto;
+  color: var(--text-dim);
+  transition: transform var(--spring-spatial-fast-dur) var(--spring-spatial-fast);
+}
+.icon.is-open {
+  transform: rotate(180deg);
+}

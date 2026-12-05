@@ -10,6 +10,7 @@
   import EmptyState from './ui/EmptyState.svelte';
   import Icon from './ui/Icon.svelte';
   import TaskRow from './TaskRow.svelte';
+  import SectionHead from './ui/SectionHead.svelte';
 
   type Filter = 'all' | 'due' | 'boosted' | 'hard';
   let filter = $state<Filter>('all');
@@ -54,7 +55,7 @@
     </div>
 
     {#each groups as group (group.skill.id)}
-      <h3 class="list-head"><Icon name={skillIcon(group.skill.icon)} size={16} />{group.skill.name}</h3>
+      <SectionHead icon={skillIcon(group.skill.icon)} title={group.skill.name} />
       <ul class="panel task-list">
         {#each group.tasks as task (task.id)}<TaskRow {task} showDue={filter === 'due'} />{/each}
       </ul>
@@ -69,10 +70,7 @@
   </div>
 
   {#if archived.length}
-    <button type="button" class="list-head list-toggle" aria-expanded={showArchived} onclick={() => (showArchived = !showArchived)}>
-      {t('tasks.archived')} <span class="badge">{archived.length}</span>
-      <Icon name="chevronDown" class={showArchived ? 'is-open' : ''} />
-    </button>
+    <SectionHead title={t('tasks.archived')} count={archived.length} open={showArchived} ontoggle={() => (showArchived = !showArchived)} />
     {#if showArchived}
       <ul class="panel task-list is-quiet">
         {#each archived as task (task.id)}
