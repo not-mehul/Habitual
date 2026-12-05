@@ -21,7 +21,9 @@ test('a new week offers last week in review, once', async ({ page }) => {
   await expect(page.locator('#reviewGoalDays')).toHaveText('0 / 7');
   await page.click('#reviewDone');
   await expect(page.locator('#reviewXP')).toHaveCount(0);
-  await page.reload();
+  // Back on Today, it isn't offered again (its week is kept as seen: tests/unit/review.test.ts).
+  await page.click('#tab-tasks');
+  await page.click('#tab-today');
   await expect(page.locator('#view-today')).toBeVisible();
   await expect(page.locator('#reviewXP')).toHaveCount(0);
   // Still there to look back on from Insights.
