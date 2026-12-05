@@ -48,6 +48,12 @@ export function shortDate(date: string): string {
   return new Date(y, m - 1, d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 }
 
+/** "Mon 4 Jan". */
+export function dayDate(date: string): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return new Date(y, m - 1, d).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 export function timeOfDay(iso: string): string {
   return new Date(iso).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
 }

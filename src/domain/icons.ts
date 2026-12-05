@@ -66,6 +66,7 @@ export const ICONS = {
   check: [p('M20 6 9 17l-5-5')],
   circle: [c(12, 12, 10)],
   undo: [p('M3 7v6h6'), p('M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13')],
+  skipForward: [p('M5 4l10 8-10 8V4z'), p('M19 5v14')],
   clock: [c(12, 12, 10), p('M12 6v6l4 2')],
   archive: [p('M3 3h18v5H3z'), p('M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8'), p('M10 12h4')],
   pause: [p('M8 5v14'), p('M16 5v14')],

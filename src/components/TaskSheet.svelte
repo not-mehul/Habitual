@@ -2,17 +2,19 @@
   // A task's detail (style.md §8.11): what it is worth, when it falls due,
   // its checklist and its history. Edit sits in the header; Mark done is the
   // one main action, at the foot with the timer beside it; Archive is a quiet
-  // line at the end.
-  import { boostBlock } from '../domain/engine';
+  // line at the end. A task that has fallen due can be skipped or snoozed.
+  import { addDays, weekday } from '../domain/dates';
+  import { boostBlock, canSkip, canSnooze } from '../domain/engine';
   import { BASE_XP, BOOST_MULTIPLIER, maxSpeedBonus } from '../domain/progression';
   import { skillIcon } from '../domain/icons';
   import { shortDate, t, timeOfDay } from '../i18n';
-  import { check, fail, startTimer, toggleBoost } from '../lib/actions';
+  import { check, fail, skip, snooze, startTimer, toggleBoost } from '../lib/actions';
   import { isBossTask } from '../domain/boss';
   import { parSuggestion } from '../domain/timer';
   import { dueLabel, scheduleLabel, tierLabel, timeModeLabel } from '../lib/labels';
   import { habitual } from '../state/habitual.svelte';
   import { ui } from '../state/ui.svelte';
+  import DateField from './ui/DateField.svelte';
   import Icon from './ui/Icon.svelte';
   import Sheet from './ui/Sheet.svelte';
 
@@ -30,6 +32,19 @@
   const boss = $derived(task ? isBossTask(habitual.doc, task.id) : false);
   const timing = $derived(habitual.activeTimer?.taskId === taskId);
   const suggestion = $derived(task ? parSuggestion(habitual.doc, task) : null);
+  const skippable = $derived(!!task && canSkip(task, habitual.today));
+  const snoozable = $derived(!!task && canSnooze(task) && task.nextDueDate! <= addDays(habitual.today, 1));
+  const tomorrow = $derived(addDays(habitual.today, 1));
+  /** The Monday of next week (never tomorrow, which has its own choice). */
+  const nextWeek = $derived.by(() => {
+    const days = (8 - weekday(habitual.today)) % 7;
+    return addDays(habitual.today, days <= 1 ? days + 7 : days);
+  });
+  let snoozing = $state(false);
+
+  async function moveTo(date: string) {
+    if (task && (await snooze(task, date))) close();
+  }
 
   async function archive(archived: boolean) {
     if (!task) return;
@@ -86,6 +101,27 @@
         </dd>
       </div>
     </dl>
+    {#if !task.isArchived && (skippable || snoozable)}
+      <div class="due-actions">
+        {#if skippable}
+          <button type="button" class="chip" id="skipTask" onclick={() => void skip(task).then((ok) => ok && close())}><Icon name="skipForward" />{t('skip.action')}</button>
+        {/if}
+        {#if snoozable}
+          <button type="button" class="chip" id="snoozeTask" aria-expanded={snoozing} aria-controls="snoozeOptions" onclick={() => (snoozing = !snoozing)}><Icon name="clock" />{t('snooze.action')}</button>
+        {/if}
+      </div>
+      {#if snoozing}
+        <div class="snooze-options" id="snoozeOptions" role="group" aria-label={t('snooze.title')}>
+          {#if task.nextDueDate! < tomorrow}
+            <button type="button" class="chip" id="snoozeTomorrow" onclick={() => void moveTo(tomorrow)}>{t('snooze.tomorrow')}</button>
+          {/if}
+          <button type="button" class="chip" id="snoozeNextWeek" onclick={() => void moveTo(nextWeek)}>{t('snooze.nextWeek')}</button>
+          <DateField id="snoozeDate" value={null} min={task.nextDueDate! < tomorrow ? tomorrow : addDays(tomorrow, 1)} placeholder={t('snooze.pick')} onchange={(d) => void moveTo(d)} />
+        </div>
+      {:else if skippable}
+        <p class="field-hint">{t('skip.hint')}</p>
+      {/if}
+    {/if}
     {#if task.timeXPConfig.enabled && task.timeXPConfig.mode === 'SPEED_BONUS'}<p class="field-hint">{t('task.speedHint')}</p>{/if}
     {#if boss}
       <div class="notice" role="status"><Icon name="swords" /><span class="notice-text"><span class="notice-title">{t('boss.thisIs')}</span><span class="notice-detail">{t('boss.thisIsDetail')}</span></span></div>

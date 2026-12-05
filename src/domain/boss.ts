@@ -5,7 +5,7 @@
 // Randomness is passed in, so every path is tested with a fixed draw.
 // ============================================================
 
-import { addWeeks, isoWeek, localDate, daysBetween, type LocalDate } from './dates';
+import { addWeeks, isoWeek, todayOf, daysBetween, type LocalDate } from './dates';
 import { newId } from './doc';
 import type { BossProjectHistoryEntry, BossProjectState, HabitualDoc, Task } from './types';
 
@@ -78,7 +78,7 @@ export type BossEvent =
 
 /** Makes `task` the Boss Project from `now`, refunding a boost it carried (§3.1, §7.2 step 4). */
 function activate(doc: HabitualDoc, task: Task, now: Date, first: boolean, events: BossEvent[]): HabitualDoc {
-  const week = isoWeek(localDate(now));
+  const week = isoWeek(todayOf(doc, now));
   const refund = task.isBoostedThisWeek && task.boostWeek === week;
   const p = doc.profile;
   const state: BossProjectState = {
@@ -102,7 +102,7 @@ function activate(doc: HabitualDoc, task: Task, now: Date, first: boolean, event
 
 /** Draws and activates a Boss, or waits for a Hard task if there is none. */
 function spawn(doc: HabitualDoc, now: Date, random: Random, events: BossEvent[]): HabitualDoc {
-  const today = localDate(now);
+  const today = todayOf(doc, now);
   const pick = drawWeighted(bossCandidates(doc), (t) => bossWeight(doc, t, today), random);
   if (!pick) {
     events.push({ type: 'bossAwaitingHardTask' });
@@ -129,11 +129,11 @@ export function settleBoss(doc: HabitualDoc, now: Date, random: Random, onVacati
   const events: BossEvent[] = [];
   let next = doc;
   let state = next.bossProjectState;
-  const week = isoWeek(localDate(now));
+  const week = isoWeek(todayOf(doc, now));
 
   // An unbeaten Boss runs out: no XP is lost, the hunt streak ends, a month's rest.
   if (state.status === 'ACTIVE' && state.expiresAtTimestamp && now.getTime() >= Date.parse(state.expiresAtTimestamp)) {
-    const expiredWeek = isoWeek(localDate(new Date(state.expiresAtTimestamp)));
+    const expiredWeek = isoWeek(todayOf(doc, new Date(state.expiresAtTimestamp)));
     const taskId = state.activeTaskId ?? '';
     next = {
       ...next,
@@ -203,7 +203,7 @@ export function defeatBoss(doc: HabitualDoc, recordId: string, now: Date): Habit
       ...state,
       status: 'COOLDOWN',
       activeTaskId: null,
-      cooldownUntilWeek: addWeeks(isoWeek(localDate(now)), VICTORY_COOLDOWN_WEEKS),
+      cooldownUntilWeek: addWeeks(isoWeek(todayOf(doc, now)), VICTORY_COOLDOWN_WEEKS),
       rejectedTaskIds: [],
       rerollsThisBoss: 0,
     },
@@ -235,7 +235,7 @@ export function rerollBoss(doc: HabitualDoc, now: Date, random: Random): { doc: 
   if (!canReroll(doc)) return null;
   const state = doc.bossProjectState;
   const rejected = [...state.rejectedTaskIds, state.activeTaskId!];
-  const today = localDate(now);
+  const today = todayOf(doc, now);
   const withRejected: HabitualDoc = {
     ...doc,
     bossProjectState: { ...state, rejectedTaskIds: rejected, rerollsThisBoss: state.rerollsThisBoss + 1 },

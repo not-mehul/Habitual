@@ -32,6 +32,8 @@ function words(n: PlannedNotification): { title: string; body: string } {
   switch (n.kind) {
     case 'dailyNudge':
       return { title: t('notify.nudgeTitle'), body: t('notify.nudgeBody', { xp: n.count ?? 0 }) };
+    case 'comeBack':
+      return { title: t('notify.comeBackTitle', { count: n.count ?? 0 }), body: t((n.count ?? 0) >= 7 ? 'notify.comeBackLongBody' : 'notify.comeBackBody') };
     case 'rustWarning':
       return { title: t('notify.rustTitle', { skill: n.subject }), body: t('notify.rustBody', { count: n.count ?? 0 }) };
     case 'taskReminder':

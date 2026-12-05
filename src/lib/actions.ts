@@ -1,7 +1,9 @@
 // The few actions that several screens offer, with their toasts.
 
 import { RuleError } from '../domain/engine';
+import { addDays, type LocalDate } from '../domain/dates';
 import type { Task } from '../domain/types';
+import { formatDay } from './labels';
 import { t } from '../i18n';
 import { habitual } from '../state/habitual.svelte';
 import { ui } from '../state/ui.svelte';
@@ -30,7 +32,9 @@ function fail(err: unknown): void {
                 ? 'error.noReroll'
                 : code === 'clock-behind'
                   ? 'error.clockBehind'
-                  : 'error.save';
+                  : code === 'not-due'
+                    ? 'error.notDue'
+                    : 'error.save';
   ui.notify(t(key), 'error');
 }
 
@@ -136,3 +140,42 @@ export async function toggleBoost(task: Task): Promise<void> {
 }
 
 export { fail };
+
+/** Undo for a skip or a snooze: the task goes back to the date it had. */
+function putBack(task: Task, date: LocalDate | null): () => void {
+  return () => {
+    if (date === null) return;
+    habitual.moveDue(task.id, date).then(
+      () => ui.notify(t('skip.undone'), 'info'),
+      (err: unknown) => fail(err),
+    );
+  };
+}
+
+/** Lets this time of a due recurring task go, with Undo. */
+export async function skip(task: Task): Promise<boolean> {
+  try {
+    const was = await habitual.skip(task.id);
+    const next = habitual.task(task.id)?.nextDueDate ?? null;
+    ui.notify(next ? t('skip.done', { title: task.title, date: formatDay(next, habitual.today) }) : t('skip.doneNoDate', { title: task.title }), 'info', {
+      label: t('action.undo'),
+      run: putBack(task, was),
+    });
+    return true;
+  } catch (err) {
+    fail(err);
+    return false;
+  }
+}
+
+/** Moves a task to a later day (tomorrow by default), with Undo. */
+export async function snooze(task: Task, date: LocalDate = addDays(habitual.today, 1)): Promise<boolean> {
+  try {
+    const was = await habitual.moveDue(task.id, date);
+    ui.notify(t('snooze.done', { title: task.title, date: formatDay(date, habitual.today) }), 'info', { label: t('action.undo'), run: putBack(task, was) });
+    return true;
+  } catch (err) {
+    fail(err);
+    return false;
+  }
+}

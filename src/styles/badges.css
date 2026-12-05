@@ -106,6 +106,12 @@
   border-bottom: 1px solid var(--border-faint);
 }
 
+/* A choice at the end of a settings row: only as wide as its options. */
+.settings-select {
+  flex: 0 0 auto;
+  width: auto;
+}
+
 /* The cabinet's categories: one row of chips that scrolls sideways. */
 .cat-row {
   display: flex;
