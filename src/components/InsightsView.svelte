@@ -4,7 +4,12 @@
   // Boss Projects and badges, and the personal records. Charts follow the
   // dataviz rules: one amber ramp for magnitude (validated in both themes),
   // the series tokens for identity, text in text tokens, a readout on
-  // hover or tap, and every figure also in words.
+  // hover or tap, and every figure also in words. A few numbers per section,
+  // the rest in a line; a section with nothing yet to say is left out; and
+  // until there is a week of history, only the year, XP and skills show.
+
+  // Patterns need history: under a week of active days, say so plainly.
+  const WEEK = 7;
   import { analytics, heatMonths, type HeatCell, type HeatState } from '../domain/analytics';
   import { longDate, monthLong, n, shortDate, t, weekdayShort, type MessageKey } from '../i18n';
   import { tierLabel } from '../lib/labels';
@@ -57,6 +62,10 @@
       .join(' '),
   );
   const DAYPARTS: MessageKey[] = ['part.morning', 'part.afternoon', 'part.evening', 'part.late'];
+  const activeDays = $derived(new Set(habitual.doc.completions.filter((r) => !r.isUndone).map((r) => r.localDate)).size);
+  const thin = $derived(activeDays < WEEK);
+  const timed = $derived(a.time.timerHoursAll > 0 || a.speed.bonuses > 0 || a.time.perSkill.length > 0);
+  const hasRecords = $derived(Object.values(a.records).some(Boolean));
 </script>
 
 <section id="view-insights" aria-labelledby="tab-insights" class="insights">
@@ -68,6 +77,16 @@
   {#if habitual.doc.completions.every((r) => r.isUndone)}
     <EmptyState icon="chart" title={t('insights.emptyTitle')} text={t('insights.emptyText')} action={t('tabs.today')} onaction={() => ui.go('today')} />
   {:else}
+    {#if thin}
+      <div class="notice" role="status" id="insightsThin">
+        <Icon name="calendar" />
+        <span class="notice-text">
+          <span class="notice-title">{t('insights.thinTitle')}</span>
+          <span class="notice-detail">{t('insights.thinDetail', { count: activeDays, week: WEEK })}</span>
+        </span>
+      </div>
+    {/if}
+
     <!-- The year at a glance -->
     <SectionHead title={t('insights.year')} />
     <div class="panel heat-panel">
@@ -103,15 +122,12 @@
 
     <!-- XP -->
     <SectionHead title={t('insights.xp')} />
-    <dl class="hairline-grid stat-grid">
-      <div class="stat-tile"><dd class="t-stat tabular">{n(a.xp.today)}</dd><dt class="t-field-label">{t('xp.today')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{n(a.xp.week)}</dd><dt class="t-field-label">{t('xp.week')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{n(a.xp.month30)}</dd><dt class="t-field-label">{t('xp.month30')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{n(a.xp.thisMonth)}</dd><dt class="t-field-label">{t('xp.thisMonth')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{n(a.xp.thisYear)}</dd><dt class="t-field-label">{t('xp.thisYear')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{n(a.xp.all)}</dd><dt class="t-field-label">{t('xp.all')}</dt></div>
+    <dl class="hairline-grid stat-grid is-compact">
+      <div class="stat-tile"><dd class="tabular">{n(a.xp.week)}</dd><dt class="t-field-label">{t('xp.week')}</dt></div>
+      <div class="stat-tile"><dd class="tabular">{n(a.xp.thisMonth)}</dd><dt class="t-field-label">{t('xp.thisMonth')}</dt></div>
+      <div class="stat-tile"><dd class="tabular">{n(a.xp.all)}</dd><dt class="t-field-label">{t('xp.all')}</dt></div>
     </dl>
-    <p class="t-hint">{t('xp.averages', { d7: n(a.averages.d7), d30: n(a.averages.d30), d90: n(a.averages.d90) })}</p>
+    {#if !thin}<p class="t-hint">{t('xp.averages', { d7: n(a.averages.d7), d30: n(a.averages.d30), d90: n(a.averages.d90) })}</p>{/if}
 
     <SectionHead title={t('insights.skills')} />
     <div class="panel">
@@ -121,6 +137,7 @@
       />
     </div>
 
+    {#if !thin}
     <SectionHead title={t('insights.effort')} />
     <div class="panel insight-pair">
       <BarList label={t('task.effort')} rows={a.tiers.map((s) => ({ label: s.label, value: s.xp, text: `${t('insights.done', { count: s.count })} · ${pct(s.share)}` }))} />
@@ -128,19 +145,19 @@
     </div>
 
     <!-- Time, speed and rhythm -->
-    <SectionHead title={t('insights.time')} />
-    <dl class="hairline-grid stat-grid">
-      <div class="stat-tile"><dd class="t-stat tabular">{a.time.timerHoursAll}</dd><dt class="t-field-label">{t('time.hoursAll')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{a.time.timerHours30}</dd><dt class="t-field-label">{t('time.hours30')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{a.speed.bonuses}</dd><dt class="t-field-label">{t('speed.bonuses')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{pct(a.speed.beatRate)}</dd><dt class="t-field-label">{t('speed.beatRate')}</dt></div>
-    </dl>
-    <p class="t-hint">
-      {t('speed.line', { xp: n(a.speed.bonusXP), hours: a.speed.savedHours, pct: pct(a.speed.avgSavedPct) })}
-      {t('time.perTier', { easy: a.time.perTier[0]!.value, medium: a.time.perTier[1]!.value, hard: a.time.perTier[2]!.value })}
-    </p>
-    {#if a.time.perSkill.length}
-      <div class="panel"><BarList label={t('time.perSkill')} rows={a.time.perSkill.map((s) => ({ label: s.label, value: s.value, text: t('time.hours', { count: s.value }) }))} /></div>
+    {#if timed}
+      <SectionHead title={t('insights.time')} />
+      <dl class="hairline-grid stat-grid is-compact">
+        <div class="stat-tile"><dd class="tabular">{a.time.timerHoursAll}</dd><dt class="t-field-label">{t('time.hoursAll')}</dt></div>
+        <div class="stat-tile"><dd class="tabular">{a.speed.bonuses}</dd><dt class="t-field-label">{t('speed.bonuses')}</dt></div>
+      </dl>
+      <p class="t-hint">
+        {t('speed.line', { xp: n(a.speed.bonusXP), hours: a.speed.savedHours, pct: pct(a.speed.avgSavedPct) })}
+        {t('time.perTier', { easy: a.time.perTier[0]!.value, medium: a.time.perTier[1]!.value, hard: a.time.perTier[2]!.value })}
+      </p>
+      {#if a.time.perSkill.length}
+        <div class="panel"><BarList label={t('time.perSkill')} rows={a.time.perSkill.map((s) => ({ label: s.label, value: s.value, text: t('time.hours', { count: s.value }) }))} /></div>
+      {/if}
     {/if}
 
     <SectionHead title={t('insights.week')} />
@@ -168,11 +185,10 @@
 
     <!-- Streaks, rust, economy -->
     <SectionHead title={t('insights.streaks')} />
-    <dl class="hairline-grid stat-grid">
-      <div class="stat-tile"><dd class="t-stat tabular">{a.streaks.current}</dd><dt class="t-field-label">{t('profile.streak')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{a.streaks.longest}</dd><dt class="t-field-label">{t('profile.longest')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{a.streaks.average}</dd><dt class="t-field-label">{t('streaks.average')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{pct(a.streaks.hitRateAll)}</dd><dt class="t-field-label">{t('streaks.hitRate')}</dt></div>
+    <dl class="hairline-grid stat-grid is-compact">
+      <div class="stat-tile"><dd class="tabular">{a.streaks.current}</dd><dt class="t-field-label">{t('profile.streak')}</dt></div>
+      <div class="stat-tile"><dd class="tabular">{a.streaks.longest}</dd><dt class="t-field-label">{t('profile.longest')}</dt></div>
+      <div class="stat-tile"><dd class="tabular">{pct(a.streaks.hitRateAll)}</dd><dt class="t-field-label">{t('streaks.hitRate')}</dt></div>
     </dl>
     <p class="t-hint">{t('streaks.line', { d30: pct(a.streaks.hitRate30), d90: pct(a.streaks.hitRate90), days: a.streaks.goalDays })}</p>
     <div class="panel settings-group">
@@ -184,23 +200,25 @@
     </div>
 
     <!-- Boss Projects and badges -->
-    <SectionHead title={t('insights.boss')} />
-    <dl class="hairline-grid stat-grid">
-      <div class="stat-tile"><dd class="t-stat tabular">{a.boss.defeated}</dd><dt class="t-field-label">{t('boss.defeated')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{a.boss.expired}</dd><dt class="t-field-label">{t('boss.expired')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{pct(a.boss.winRate)}</dd><dt class="t-field-label">{t('boss.winRate')}</dt></div>
-      <div class="stat-tile"><dd class="t-stat tabular">{n(a.boss.bonusXP)}</dd><dt class="t-field-label">{t('boss.bonusXP')}</dt></div>
-    </dl>
-    <p class="t-hint">{bossLine}</p>
+    {#if a.boss.spawned}
+      <SectionHead title={t('insights.boss')} />
+      <dl class="hairline-grid stat-grid is-compact">
+        <div class="stat-tile"><dd class="tabular">{a.boss.defeated}</dd><dt class="t-field-label">{t('boss.defeated')}</dt></div>
+        <div class="stat-tile"><dd class="tabular">{a.boss.expired}</dd><dt class="t-field-label">{t('boss.expired')}</dt></div>
+        <div class="stat-tile"><dd class="tabular">{n(a.boss.bonusXP)}</dd><dt class="t-field-label">{t('boss.bonusXP')}</dt></div>
+      </dl>
+      <p class="t-hint">{bossLine} {t('boss.winLine', { pct: pct(a.boss.winRate) })}</p>
+    {/if}
 
     <SectionHead title={t('insights.badges')} />
     <div class="panel">
       <BarList label={t('insights.badges')} max={1} rows={a.badges.perTier.map((x) => ({ label: t(`rarity.${x.tier.toLowerCase()}` as MessageKey), value: x.total ? x.unlocked / x.total : 0, text: `${x.unlocked} / ${x.total}` }))} />
       <p class="field-hint">{t('badges.line', { unlocked: a.badges.unlocked, total: a.badges.total, hidden: a.badges.hiddenFound, hiddenTotal: a.badges.hiddenTotal })}</p>
-      <button type="button" class="btn btn-secondary" onclick={() => (ui.badgesOpen = true)}>{t('badges.open')}</button>
+      <button type="button" class="btn btn-secondary badge-open" onclick={() => (ui.badgesOpen = true)}>{t('badges.open')}</button>
     </div>
 
     <!-- Personal records -->
+    {#if hasRecords}
     <SectionHead title={t('insights.records')} />
     <div class="panel settings-group records">
       {#if a.records.bestDay}<div class="settings-row"><span class="settings-row-text"><span class="settings-row-title">{t('pr.bestDay')}</span><span class="settings-row-hint">{shortDate(a.records.bestDay.when)}</span></span><span class="settings-row-value">{n(a.records.bestDay.value)} XP</span></div>{/if}
@@ -212,5 +230,7 @@
       {#if a.records.bestUnderPar}<div class="settings-row"><span class="settings-row-text"><span class="settings-row-title">{t('pr.underPar')}</span><span class="settings-row-hint">{a.records.bestUnderPar.task} · {shortDate(a.records.bestUnderPar.when)}</span></span><span class="settings-row-value">{a.records.bestUnderPar.value}%</span></div>{/if}
       {#if a.records.fastestBossHours}<div class="settings-row"><span class="settings-row-text"><span class="settings-row-title">{t('pr.boss')}</span></span><span class="settings-row-value">{t('time.hours', { count: a.records.fastestBossHours.value })}</span></div>{/if}
     </div>
+    {/if}
+    {/if}
   {/if}
 </section>

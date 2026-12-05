@@ -40,8 +40,10 @@
   color: var(--text-heading);
 }
 /* The record, smaller than a page of statistics: a number and its name. */
-.stat-grid.is-compact {
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+/* As many columns as there are tiles, up to what fits: never an empty cell. */
+.stat-grid.is-compact,
+.insights .stat-grid.is-compact {
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
 }
 .stat-grid.is-compact .stat-tile {
   padding: var(--space-3) var(--space-2);

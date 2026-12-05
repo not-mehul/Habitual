@@ -107,6 +107,8 @@ Two dusk-dawn voices stay, in few places: the italic serif hint (`t-hint`), for 
 
 **The first run** keeps its way forward in dusk-dawn's docked `.action-bar`: Back or Start empty, a count of what is chosen, and Next or Begin.
 
+**Insights** shows a few numbers per section in a compact grid (`stat-grid is-compact`, as many columns as tiles), with the rest in a line of words; a section with nothing yet to say (time without the timer, Boss Projects before the first, records before any) is left out. Under a week of active days it says to come back after a week and shows only the year, XP and skills. While its code loads (it is split out of the main bundle), dusk-dawn's `LoadingIndicator` holds its place.
+
 **Styles** live in `src/styles/`, one file per area, imported in order by `app.css`. A rule used by two areas goes in `base.css`.
 
 **Before and after UI work**, run `npm run test:visual`. A change you meant shows as failing screenshots: look at them in `test-results/`, then record them with `npm run test:visual:update`.
