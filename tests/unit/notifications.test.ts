@@ -21,10 +21,12 @@ describe('quiet hours (§9.5)', () => {
 });
 
 describe('the plan (§9)', () => {
-  it('nudges at the set time for a week, not today once the goal is met', () => {
+  it('nudges at the set time for a month, not today once the goal is met', () => {
     const fx = started('2026-11-02', {}, 10);
     let plan = planNotifications(fx.doc, at('2026-11-02', 9));
-    expect(kinds(plan, 'dailyNudge').map((n) => local(n.at))).toEqual(['11/2 19:00', '11/3 19:00', '11/4 19:00', '11/5 19:00', '11/6 19:00', '11/7 19:00', '11/8 19:00']);
+    const nudges = kinds(plan, 'dailyNudge').map((n) => local(n.at));
+    expect(nudges.slice(0, 7)).toEqual(['11/2 19:00', '11/3 19:00', '11/4 19:00', '11/5 19:00', '11/6 19:00', '11/7 19:00', '11/8 19:00']);
+    expect(nudges).toHaveLength(30);
     let doc: HabitualDoc = { ...fx.doc, profile: { ...fx.doc.profile, activeDailyXPGoal: 15 } };
     doc = completeTask(doc, fx.task.id, {}, at('2026-11-02', 10)).doc;
     plan = planNotifications(doc, at('2026-11-02', 10));
@@ -64,5 +66,36 @@ describe('the plan (§9)', () => {
     const p2 = planNotifications(quiet, at('2026-11-02', 8));
     expect(kinds(p2, 'taskReminder').map((n) => local(n.at))).toEqual(['11/4 23:30']);
     expect(kinds(p2, 'bossExpiring')).toHaveLength(0);
+  });
+});
+
+describe('while the app stays closed', () => {
+  it('says so after some quiet days, in place of the nudge', () => {
+    const fx = started('2026-11-02', {}, 30);
+    const doc = completeTask(fx.doc, fx.task.id, {}, at('2026-11-02', 10)).doc;
+    const plan = planNotifications(doc, at('2026-11-02', 10));
+    const back = kinds(plan, 'comeBack').map((n) => `${n.count} ${local(n.at)}`);
+    expect(back).toEqual(['2 11/4 19:00', '4 11/6 19:00', '7 11/9 19:00', '14 11/16 19:00', '21 11/23 19:00', '28 11/30 19:00']);
+    expect(kinds(plan, 'dailyNudge').map((n) => local(n.at))).not.toContain('11/4 19:00');
+  });
+
+  it('reminds of a Fixed task on its days ahead, from today if it is overdue', () => {
+    const fx = started('2026-11-02', { scheduleMode: 'FIXED', scheduleRule: { kind: 'weekdays', days: [1] }, startDate: '2026-10-26' });
+    const doc: HabitualDoc = { ...fx.doc, tasks: fx.doc.tasks.map((t) => ({ ...t, reminderTime: '08:00', nextDueDate: '2026-10-26' })) };
+    const plan = planNotifications(doc, at('2026-11-03', 7));
+    expect(kinds(plan, 'taskReminder').map((n) => local(n.at))).toEqual(['11/9 08:00', '11/16 08:00', '11/23 08:00', '11/30 08:00']);
+  });
+
+  it('plans the small hours of a late day on the next calendar date', () => {
+    const fx = started('2026-11-02', { scheduleMode: 'ROLLING', scheduleRule: { kind: 'rolling', days: 3 }, startDate: '2026-11-04' });
+    const doc: HabitualDoc = {
+      ...fx.doc,
+      settings: { ...fx.doc.settings, dayEndsAt: 3, notificationToggles: { ...fx.doc.settings.notificationToggles, quietHours: false } },
+      tasks: fx.doc.tasks.map((t) => ({ ...t, reminderTime: '01:30' })),
+    };
+    // 01:00 on the 3rd is still the 2nd's day, whose nudge has gone by.
+    const plan = planNotifications(doc, at('2026-11-03', 1));
+    expect(local(kinds(plan, 'dailyNudge')[0]!.at)).toBe('11/3 19:00');
+    expect(kinds(plan, 'taskReminder').map((n) => local(n.at))).toEqual(['11/5 01:30']);
   });
 });

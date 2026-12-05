@@ -5,11 +5,12 @@
 // alert to their end.
 // ============================================================
 
-import { addDays, localDate, type LocalDate } from './dates';
+import { addDays, daysBetween, localDate, todayOf, type LocalDate } from './dates';
 import { onVacation } from './engine';
+import { nextOccurrenceAfter } from './schedule';
 import type { HabitualDoc } from './types';
 
-export type PlanKind = 'dailyNudge' | 'rustWarning' | 'taskReminder' | 'bossExpiring';
+export type PlanKind = 'dailyNudge' | 'comeBack' | 'rustWarning' | 'taskReminder' | 'bossExpiring';
 
 export interface PlannedNotification {
   /** Stable for the same alert, so a re-plan replaces rather than duplicates it. */
@@ -21,10 +22,21 @@ export interface PlannedNotification {
   count?: number;
 }
 
-/** Days the nudge is planned ahead (§9.1). */
-export const NUDGE_DAYS = 7;
-/** How far ahead rust warnings and task reminders are planned. */
+/**
+ * How far ahead everything is planned. The plan is only remade while the
+ * app runs, so it reaches a month ahead: someone who stops opening the
+ * app still hears from it, which is when a nudge matters most. (The guide
+ * plans the nudge a week ahead, §9.1.)
+ */
 export const PLAN_DAYS = 30;
+/** Days the nudge is planned ahead. */
+export const NUDGE_DAYS = PLAN_DAYS;
+/** Days after the last completion on which a come-back nudge takes the place of the day's nudge. */
+export const COME_BACK_DAYS: readonly number[] = [2, 4, 7, 14, 21, 28];
+/** Most occurrences of one Fixed task reminded ahead. */
+export const REMINDERS_PER_TASK = 8;
+/** Android keeps at most 500 alarms an app; the plan stays well inside that. */
+export const MAX_PLANNED = 200;
 /** When rust warnings arrive on their day. */
 export const RUST_WARNING_TIME = '09:00';
 
@@ -33,11 +45,15 @@ const minutesOf = (hhmm: string) => {
   return h * 60 + m;
 };
 
-/** A local date and HH:MM as an instant on this device. */
-export function at(date: LocalDate, hhmm: string): Date {
+/**
+ * A day and HH:MM as an instant on this device. When days end after
+ * midnight (`endsAt` hours), a time before then is in the small hours
+ * that close the day, on the next calendar date.
+ */
+export function at(date: LocalDate, hhmm: string, endsAt = 0): Date {
   const [y, mo, d] = date.split('-').map(Number) as [number, number, number];
   const [h, m] = hhmm.split(':').map(Number) as [number, number];
-  return new Date(y, mo - 1, d, h, m);
+  return new Date(y, mo - 1, d + (h < endsAt ? 1 : 0), h, m);
 }
 
 /** Inside [start, end), wrapping past midnight when start is later than end. */
@@ -68,7 +84,8 @@ export function planNotifications(doc: HabitualDoc, now: Date): PlannedNotificat
   const s = doc.settings;
   const on = s.notificationToggles;
   const p = doc.profile;
-  const today = localDate(now);
+  const today = todayOf(doc, now);
+  const on_ = (date: LocalDate, hhmm: string) => at(date, hhmm, s.dayEndsAt);
   const out: PlannedNotification[] = [];
   const push = (kind: PlanKind, key: string, when: Date, subject: string, count?: number) => {
     const fire = on.quietHours ? deferQuiet(when, s.quietHoursStart, s.quietHoursEnd) : when;
@@ -76,14 +93,22 @@ export function planNotifications(doc: HabitualDoc, now: Date): PlannedNotificat
   };
 
   // 1. The daily nudge: today only while the goal is unmet; never on vacation days.
+  //    Some days after the last completion, a come-back nudge says so instead.
   if (on.dailyNudge) {
-    const xpToday = doc.completions.filter((r) => r.localDate === today && !r.isUndone).reduce((n, r) => n + r.totalXPAwarded, 0);
+    const live = doc.completions.filter((r) => !r.isUndone);
+    const xpToday = live.filter((r) => r.localDate === today).reduce((n, r) => n + r.totalXPAwarded, 0);
+    const lastDone = live.reduce<LocalDate | null>((last, r) => (last === null || r.localDate > last ? r.localDate : last), null);
     for (let i = 0; i < NUDGE_DAYS; i++) {
       const date = addDays(today, i);
       if (onVacation(p, date)) continue;
       if (i === 0 && xpToday >= p.activeDailyXPGoal) continue;
+      const away = lastDone === null ? 0 : daysBetween(lastDone, date);
+      if (COME_BACK_DAYS.includes(away)) {
+        push('comeBack', date, on_(date, s.dailyNudgeTime), '', away);
+        continue;
+      }
       const goal = p.pendingDailyXPGoal !== null && p.pendingDailyXPGoalFrom && date >= p.pendingDailyXPGoalFrom ? p.pendingDailyXPGoal : p.activeDailyXPGoal;
-      push('dailyNudge', date, at(date, s.dailyNudgeTime), '', i === 0 ? goal - xpToday : goal);
+      push('dailyNudge', date, on_(date, s.dailyNudgeTime), '', i === 0 ? goal - xpToday : goal);
     }
   }
 
@@ -104,17 +129,24 @@ export function planNotifications(doc: HabitualDoc, now: Date): PlannedNotificat
           date = addDays(date, 1);
           if (date > addDays(today, PLAN_DAYS)) break;
         }
-        push('rustWarning', `${skill.id}:${k}:${date}`, at(date, RUST_WARNING_TIME), skill.name, k);
+        push('rustWarning', `${skill.id}:${k}:${date}`, on_(date, RUST_WARNING_TIME), skill.name, k);
       }
     }
   }
 
-  // 3. Task reminders on their due date.
+  // 3. Task reminders on their due date, and for a Fixed task on the
+  //    occurrences after it too, so a calendar chore keeps its reminder
+  //    while the app stays closed.
   if (on.taskReminders) {
+    const horizon = addDays(today, PLAN_DAYS);
     for (const task of doc.tasks) {
-      if (task.isArchived || !task.reminderTime || !task.nextDueDate || task.nextDueDate < today) continue;
-      if (task.nextDueDate > addDays(today, PLAN_DAYS)) continue;
-      push('taskReminder', `${task.id}:${task.nextDueDate}`, at(task.nextDueDate, task.reminderTime), task.title);
+      if (task.isArchived || !task.reminderTime || !task.nextDueDate) continue;
+      const rule = task.scheduleMode === 'FIXED' && task.scheduleRule && task.scheduleRule.kind !== 'rolling' ? task.scheduleRule : null;
+      let date: LocalDate | null = task.nextDueDate;
+      for (let n = 0; date && date <= horizon && n < REMINDERS_PER_TASK; n++) {
+        if (date >= today) push('taskReminder', `${task.id}:${date}`, on_(date, task.reminderTime), task.title);
+        date = rule ? nextOccurrenceAfter(rule, date < today ? addDays(today, -1) : date) : null;
+      }
     }
   }
 
@@ -125,5 +157,5 @@ export function planNotifications(doc: HabitualDoc, now: Date): PlannedNotificat
     push('bossExpiring', boss.expiresAtTimestamp, new Date(Date.parse(boss.expiresAtTimestamp) - 24 * 3_600_000), task?.title ?? '');
   }
 
-  return out.sort((a, b) => a.at.getTime() - b.at.getTime());
+  return out.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, MAX_PLANNED);
 }

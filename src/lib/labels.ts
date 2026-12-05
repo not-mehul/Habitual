@@ -1,9 +1,9 @@
 // Words for the engine's values: tiers, schedules, due dates, rust.
 
-import { daysBetween, parts, type LocalDate } from '../domain/dates';
+import { daysBetween, parts, weekday, type LocalDate } from '../domain/dates';
 import { BASE_XP } from '../domain/progression';
 import type { EffortTier, RustStatus, ScheduleRule, Task, TimeXPMode } from '../domain/types';
-import { monthLong, ordinal, shortDate, t, weekdayLong, weekdayShort, type MessageKey } from '../i18n';
+import { dayDate, monthLong, ordinal, shortDate, t, weekdayLong, weekdayShort, type MessageKey } from '../i18n';
 
 export const TIERS: EffortTier[] = ['EASY', 'MEDIUM', 'HARD'];
 
@@ -58,6 +58,15 @@ export function scheduleLabel(task: Pick<Task, 'scheduleMode' | 'scheduleRule'>)
     default:
       return ruleLabel(task.scheduleRule);
   }
+}
+
+/** A day ahead, for a sentence: "tomorrow", "Thursday", "Mon 4 Jan". */
+export function formatDay(date: LocalDate, today: LocalDate): string {
+  const days = daysBetween(today, date);
+  if (days === 0) return t('day.today');
+  if (days === 1) return t('day.tomorrow');
+  if (days > 1 && days < 7) return weekdayLong(weekday(date));
+  return dayDate(date);
 }
 
 /** "Due today", "2 days overdue", "Tomorrow", "In 5 days", "Due 3 Jan". */

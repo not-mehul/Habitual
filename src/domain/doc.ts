@@ -5,6 +5,7 @@
 // completion ledger (build guide §1, "ledger-driven truth").
 // ============================================================
 
+import { MAX_DAY_END } from './dates';
 import { cleanRule } from './schedule';
 import { RANKS } from './progression';
 import { rankTitleId } from './titles';
@@ -103,6 +104,7 @@ export function emptySettings(): Settings {
     theme: 'system',
     onboarded: false,
     dailyNudgeTime: '19:00',
+    dayEndsAt: 0,
     quietHoursStart: '22:00',
     quietHoursEnd: '07:00',
     notificationToggles: emptyToggles(),
@@ -248,6 +250,7 @@ function readSettings(raw: unknown): Settings {
     theme: oneOf<ThemeSetting>(r.theme, ['system', 'light', 'dark'], 'system'),
     onboarded: bool(r.onboarded),
     dailyNudgeTime: time(r.dailyNudgeTime, base.dailyNudgeTime),
+    dayEndsAt: typeof r.dayEndsAt === 'number' && Number.isInteger(r.dayEndsAt) ? Math.min(MAX_DAY_END, Math.max(0, r.dayEndsAt)) : 0,
     quietHoursStart: time(r.quietHoursStart, base.quietHoursStart),
     quietHoursEnd: time(r.quietHoursEnd, base.quietHoursEnd),
     notificationToggles: Object.fromEntries(Object.entries(emptyToggles()).map(([k, v]) => [k, bool(toggles[k], v)])) as unknown as NotificationToggles,

@@ -10,7 +10,7 @@
 // completion and same-day undo.
 // ============================================================
 
-import { addDays, dateRange, isoWeek, localDate, type IsoWeek, type LocalDate } from './dates';
+import { addDays, dateRange, isoWeek, todayOf, type IsoWeek, type LocalDate } from './dates';
 import { MAX_DAILY_GOAL, MIN_DAILY_GOAL, newId } from './doc';
 import {
   boostAllowance,
@@ -24,7 +24,7 @@ import {
   type Rank,
   type XPResult,
 } from './progression';
-import { dueDateAfterCompletion, initialDueDate } from './schedule';
+import { dueDateAfterCompletion, initialDueDate, nextOccurrenceAfter } from './schedule';
 import type {
   CompletionRecord,
   DailySummary,
@@ -100,7 +100,9 @@ export class RuleError extends Error {
       | 'timer-busy'
       | 'no-timer'
       | 'no-reroll'
-      | 'clock-behind',
+      | 'clock-behind'
+      | 'not-due'
+      | 'no-due-date',
   ) {
     super(code);
   }
@@ -139,7 +141,7 @@ export function xpOn(doc: HabitualDoc, date: LocalDate): number {
 
 /** The streak as it stands right now: the finished days, plus today once its goal is met. */
 export function liveStreak(doc: HabitualDoc, now: Date): number {
-  const today = localDate(now);
+  const today = todayOf(doc, now);
   const met = xpOn(doc, today) >= doc.profile.activeDailyXPGoal;
   return doc.profile.currentStreak + (met ? 1 : 0);
 }
@@ -263,7 +265,7 @@ export function clockBehind(doc: HabitualDoc, now: Date): boolean {
  * nothing is ever logged into a finished day.
  */
 export function ledgerToday(doc: HabitualDoc, now: Date): LocalDate {
-  const local = localDate(now);
+  const local = todayOf(doc, now);
   const settled = doc.profile.lastEvaluatedDate;
   return settled && local <= settled ? addDays(settled, 1) : local;
 }
@@ -284,7 +286,7 @@ const noLuck: Random = () => 0.999999;
 export function reconcile(doc: HabitualDoc, now: Date, random: Random = noLuck): Result {
   // A clock set back pauses everything until it catches up (§12.2).
   if (clockBehind(doc, now)) return { doc, events: [], value: undefined };
-  const today = localDate(now);
+  const today = todayOf(doc, now);
   const events: EngineEvent[] = [];
   let p = doc.profile;
   let skills = doc.skills;
@@ -699,7 +701,7 @@ export function applyBoost(doc: HabitualDoc, taskId: string, now: Date): Result 
   const block = boostBlock(doc, task);
   if (block === 'boss') throw new RuleError('archived');
   if (block) throw new RuleError(block);
-  const week = isoWeek(localDate(now));
+  const week = isoWeek(todayOf(doc, now));
   const p = doc.profile;
   return {
     doc: {
@@ -716,7 +718,7 @@ export function removeBoost(doc: HabitualDoc, taskId: string, now: Date): Result
   const task = doc.tasks.find((t) => t.id === taskId);
   if (!task) throw new RuleError('not-found');
   if (!task.isBoostedThisWeek) throw new RuleError('not-boosted');
-  const refund = task.boostWeek === isoWeek(localDate(now)) ? 1 : 0;
+  const refund = task.boostWeek === isoWeek(todayOf(doc, now)) ? 1 : 0;
   const p = doc.profile;
   return {
     doc: {
@@ -746,7 +748,7 @@ export function setDailyGoal(doc: HabitualDoc, goal: number, now: Date): Result<
   return {
     doc: {
       ...doc,
-      profile: touch({ ...p, pendingDailyXPGoal: pending, pendingDailyXPGoalFrom: pending === null ? null : addDays(localDate(now), 1) }, now),
+      profile: touch({ ...p, pendingDailyXPGoal: pending, pendingDailyXPGoalFrom: pending === null ? null : addDays(todayOf(doc, now), 1) }, now),
     },
     events: [],
     value: 'tomorrow',
@@ -756,7 +758,7 @@ export function setDailyGoal(doc: HabitualDoc, goal: number, now: Date): Result<
 // ---------- Vacation Mode (§6.3) ----------
 
 export function startVacation(doc: HabitualDoc, startDate: LocalDate, days: number, now: Date): Result {
-  const today = localDate(now);
+  const today = todayOf(doc, now);
   const p = doc.profile;
   if (p.vacation.isActive) throw new RuleError('vacation-active');
   if (startDate < today) throw new RuleError('vacation-start');
@@ -782,7 +784,7 @@ export function startVacation(doc: HabitualDoc, startDate: LocalDate, days: numb
 
 /** Ends Vacation Mode early, refunding the whole days still ahead. Today, if it is a vacation day, stays one. */
 export function endVacation(doc: HabitualDoc, now: Date): Result<number> {
-  const today = localDate(now);
+  const today = todayOf(doc, now);
   const p = doc.profile;
   const v = p.vacation;
   if (!v.isActive || !v.startDate || !v.endDate) throw new RuleError('no-vacation');
@@ -825,7 +827,7 @@ export interface SkillInput {
 
 const clampFreshness = (n: number) => Math.min(30, Math.max(3, Math.round(n)));
 
-function makeSkill(input: SkillInput & { templateKey?: string | null }, now: Date): Skill {
+function makeSkill(input: SkillInput & { templateKey?: string | null }, today: LocalDate, now: Date): Skill {
   return {
     id: newId(),
     templateKey: input.templateKey ?? null,
@@ -836,14 +838,14 @@ function makeSkill(input: SkillInput & { templateKey?: string | null }, now: Dat
     totalSkillXP: 0,
     freshnessWindowDays: clampFreshness(input.freshnessWindowDays),
     rustStatus: 'ACTIVE',
-    lastActivityDate: localDate(now),
+    lastActivityDate: today,
     pausedRustDaysAccrued: 0,
     createdAt: iso(now),
   };
 }
 
 export function createSkill(doc: HabitualDoc, input: SkillInput, now: Date): Result<Skill> {
-  const skill = makeSkill(input, now);
+  const skill = makeSkill(input, todayOf(doc, now), now);
   return { doc: { ...doc, skills: [...doc.skills, skill] }, events: [], value: skill };
 }
 
@@ -861,7 +863,7 @@ export function updateSkill(doc: HabitualDoc, id: string, patch: Partial<SkillIn
   }
   const events: EngineEvent[] = [];
   let out: HabitualDoc = { ...doc, skills: doc.skills.map((s) => (s.id === id ? next : s)) };
-  if (next.rustStatus === 'RUSTY' && skill.rustStatus !== 'RUSTY') out = stripBoosts(out, new Set([id]), isoWeek(localDate(now)), events);
+  if (next.rustStatus === 'RUSTY' && skill.rustStatus !== 'RUSTY') out = stripBoosts(out, new Set([id]), isoWeek(todayOf(doc, now)), events);
   return { doc: out, events, value: undefined };
 }
 
@@ -874,10 +876,10 @@ export function setSkillArchived(doc: HabitualDoc, id: string, archived: boolean
   const events: EngineEvent[] = [];
   const next: Skill = archived
     ? { ...skill, isArchived: true }
-    : { ...skill, isArchived: false, rustStatus: 'ACTIVE', pausedRustDaysAccrued: 0, lastActivityDate: localDate(now) };
+    : { ...skill, isArchived: false, rustStatus: 'ACTIVE', pausedRustDaysAccrued: 0, lastActivityDate: todayOf(doc, now) };
   let out: HabitualDoc = { ...doc, skills: doc.skills.map((s) => (s.id === id ? next : s)) };
   if (archived) {
-    out = stripBoosts(out, new Set([id]), isoWeek(localDate(now)), events);
+    out = stripBoosts(out, new Set([id]), isoWeek(todayOf(doc, now)), events);
     const timerTask = out.activeTimer && out.tasks.find((t) => t.id === out.activeTimer!.taskId);
     if (timerTask?.skillId === id) out = { ...out, activeTimer: null };
   }
@@ -916,8 +918,7 @@ function cleanTime(cfg: TaskInput['timeXPConfig']): TimeXPConfig {
   };
 }
 
-function makeTask(input: TaskInput, catalogKey: string | null, now: Date): Task {
-  const today = localDate(now);
+function makeTask(input: TaskInput, catalogKey: string | null, today: LocalDate, now: Date): Task {
   return {
     id: newId(),
     skillId: input.skillId,
@@ -941,7 +942,7 @@ function makeTask(input: TaskInput, catalogKey: string | null, now: Date): Task 
 
 export function createTask(doc: HabitualDoc, input: TaskInput, now: Date): Result<Task> {
   if (!doc.skills.some((s) => s.id === input.skillId)) throw new RuleError('not-found');
-  const task = makeTask(input, null, now);
+  const task = makeTask(input, null, todayOf(doc, now), now);
   return { doc: { ...doc, tasks: [...doc.tasks, task] }, events: [], value: task };
 }
 
@@ -949,7 +950,7 @@ export function createTask(doc: HabitualDoc, input: TaskInput, now: Date): Resul
 export function updateTask(doc: HabitualDoc, id: string, input: TaskInput, now: Date): Result {
   const task = doc.tasks.find((t) => t.id === id);
   if (!task) throw new RuleError('not-found');
-  const today = localDate(now);
+  const today = todayOf(doc, now);
   const scheduleChanged = task.scheduleMode !== input.scheduleMode || JSON.stringify(task.scheduleRule) !== JSON.stringify(input.scheduleRule);
   let nextDueDate = task.nextDueDate;
   if (input.scheduleMode === 'REPEATABLE_ANYTIME') nextDueDate = null;
@@ -982,7 +983,7 @@ export function setTaskArchived(doc: HabitualDoc, id: string, archived: boolean,
   const task = doc.tasks.find((t) => t.id === id);
   if (!task) throw new RuleError('not-found');
   if (archived && isBossTask(doc, id)) throw new RuleError('boss-active');
-  const today = localDate(now);
+  const today = todayOf(doc, now);
   let p = doc.profile;
   if (archived && task.isBoostedThisWeek && task.boostWeek === isoWeek(today)) {
     p = { ...p, weeklyBoosts: { ...p.weeklyBoosts, remaining: p.weeklyBoosts.remaining + 1 } };
@@ -1007,6 +1008,52 @@ export function setTaskArchived(doc: HabitualDoc, id: string, archived: boolean,
   };
 }
 
+// ---------- skipping and snoozing (not in the guide) ----------
+
+/** A recurring task that has fallen due can be skipped: this time is let go, without XP. */
+export function canSkip(task: Task, today: LocalDate): boolean {
+  return !task.isArchived && (task.scheduleMode === 'FIXED' || task.scheduleMode === 'ROLLING') && task.nextDueDate !== null && task.nextDueDate <= today;
+}
+
+/** Any task with a due date can be moved to a later day. */
+export function canSnooze(task: Task): boolean {
+  return !task.isArchived && task.scheduleMode !== 'REPEATABLE_ANYTIME' && task.nextDueDate !== null;
+}
+
+/** Where a skipped task falls due next: its next calendar day, or a whole interval from today. */
+export function dueAfterSkip(task: Task, today: LocalDate): LocalDate | null {
+  const rule = task.scheduleRule;
+  if (task.scheduleMode === 'FIXED' && rule && rule.kind !== 'rolling') return nextOccurrenceAfter(rule, today);
+  if (task.scheduleMode === 'ROLLING') return addDays(today, rule?.kind === 'rolling' ? Math.max(1, rule.days) : 1);
+  return null;
+}
+
+/**
+ * Lets this time of a due recurring task go: no XP and no record, and it
+ * falls due again as if it had been done today. Nothing else changes, so
+ * skipping is honest: the skill still rusts and the day's goal still counts.
+ * The value is the date it was due, for Undo.
+ */
+export function skipTask(doc: HabitualDoc, id: string, now: Date): Result<LocalDate> {
+  const task = doc.tasks.find((t) => t.id === id);
+  if (!task) throw new RuleError('not-found');
+  const today = todayOf(doc, now);
+  if (!canSkip(task, today)) throw new RuleError('not-due');
+  const next = dueAfterSkip(task, today);
+  return { doc: { ...doc, tasks: doc.tasks.map((t) => (t.id === id ? { ...t, nextDueDate: next } : t)) }, events: [], value: task.nextDueDate! };
+}
+
+/**
+ * Moves a task's due date: forward for a snooze, or back to where it was
+ * for Undo. The value is the date it had before.
+ */
+export function moveDueDate(doc: HabitualDoc, id: string, date: LocalDate): Result<LocalDate | null> {
+  const task = doc.tasks.find((t) => t.id === id);
+  if (!task) throw new RuleError('not-found');
+  if (!canSnooze(task)) throw new RuleError('no-due-date');
+  return { doc: { ...doc, tasks: doc.tasks.map((t) => (t.id === id ? { ...t, nextDueDate: date } : t)) }, events: [], value: task.nextDueDate };
+}
+
 export function toggleSubTask(doc: HabitualDoc, taskId: string, subTaskId: string): Result {
   const task = doc.tasks.find((t) => t.id === taskId);
   if (!task) throw new RuleError('not-found');
@@ -1023,7 +1070,7 @@ export function toggleSubTask(doc: HabitualDoc, taskId: string, subTaskId: strin
  * interval, so a fresh catalog doesn't fall due all on day one.
  */
 export function addFromCatalog(doc: HabitualDoc, taskKeys: readonly string[], now: Date): Result<{ skills: number; tasks: number }> {
-  const today = localDate(now);
+  const today = todayOf(doc, now);
   const have = new Set(doc.tasks.map((t) => t.catalogKey).filter(Boolean));
   const skills = [...doc.skills];
   const tasks = [...doc.tasks];
@@ -1035,7 +1082,7 @@ export function addFromCatalog(doc: HabitualDoc, taskKeys: readonly string[], no
       if (!taskKeys.includes(ct.key) || have.has(ct.key)) continue;
       let skill = skills.find((s) => s.templateKey === domain.key && !s.isArchived) ?? skills.find((s) => s.templateKey === domain.key);
       if (!skill) {
-        skill = makeSkill({ name: domain.name, icon: domain.icon, freshnessWindowDays: domain.freshnessDays, templateKey: domain.key }, now);
+        skill = makeSkill({ name: domain.name, icon: domain.icon, freshnessWindowDays: domain.freshnessDays, templateKey: domain.key }, today, now);
         skills.push(skill);
         addedSkills++;
       } else if (skill.isArchived) {
@@ -1063,6 +1110,7 @@ export function addFromCatalog(doc: HabitualDoc, taskKeys: readonly string[], no
           subTasks: [],
         },
         ct.key,
+        today,
         now,
       );
       tasks.push(task);

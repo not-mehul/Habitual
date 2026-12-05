@@ -1,11 +1,11 @@
 // The answers of the task form while it is open: one task being made or
 // edited, and what it becomes (a TaskInput) when saved.
 
-import { localDate } from '../../domain/dates';
 import { newId } from '../../domain/doc';
 import type { TaskInput } from '../../domain/engine';
 import type { EffortTier, FixedRule, ScheduleMode, SubTask, Task, TimeXPMode } from '../../domain/types';
 import type { MessageKey } from '../../i18n';
+import { habitual } from '../../state/habitual.svelte';
 
 export const STEPS = ['what', 'effort', 'schedule', 'time', 'details'] as const;
 export type Step = (typeof STEPS)[number];
@@ -18,9 +18,8 @@ export const STEP_TITLE: Record<Step, MessageKey> = {
 };
 
 export class TaskDraft {
-  // A plain value: the date the form opened, never mutated.
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity
-  readonly today = localDate(new Date());
+  /** The day the form opened, under the "Day ends at" setting. */
+  readonly today = habitual.today;
   title: string;
   skillId: string;
   tier: EffortTier;

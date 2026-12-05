@@ -17,6 +17,23 @@ export function localDate(at: Date): LocalDate {
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
 }
 
+/** Hours after midnight a day may run on to (a night owl's day ends at 2am, say). */
+export const MAX_DAY_END = 4;
+
+/**
+ * The day an instant belongs to when days end `endsAt` hours after
+ * midnight: until then, the small hours still count as the day before.
+ */
+export function dayOf(at: Date, endsAt = 0): LocalDate {
+  const date = localDate(at);
+  return at.getHours() < endsAt ? addDays(date, -1) : date;
+}
+
+/** Today for this document: the day `now` belongs to under its "Day ends at" setting. */
+export function todayOf(doc: { settings: { dayEndsAt: number } }, now: Date): LocalDate {
+  return dayOf(now, doc.settings.dayEndsAt);
+}
+
 /** Minutes since local midnight. */
 export function localMinutes(at: Date): number {
   return at.getHours() * 60 + at.getMinutes();

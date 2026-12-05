@@ -6,7 +6,7 @@
 // today.
 // ============================================================
 
-import { addDays, daysBetween, isoWeek, localDate, parts, weekday, type LocalDate } from './dates';
+import { addDays, daysBetween, isoWeek, todayOf, parts, weekday, type LocalDate } from './dates';
 import { prestigeStars, skillLevel } from './progression';
 import type { CompletionRecord, DayOutcome, HabitualDoc } from './types';
 
@@ -132,7 +132,7 @@ function dayOf(date: LocalDate, records: CompletionRecord[], goal: number, outco
 
 /** Every settled day in order, then today. */
 export function days(doc: HabitualDoc, now: Date, grouped = byDate(doc)): Day[] {
-  const today = localDate(now);
+  const today = todayOf(doc, now);
   const out = doc.dailySummaries.filter((s) => s.date < today).map((s) => dayOf(s.date, grouped.get(s.date) ?? [], s.dailyGoalTarget, s.dayOutcome, false));
   const todays = grouped.get(today) ?? [];
   const goal = doc.profile.activeDailyXPGoal;
@@ -164,7 +164,7 @@ export function facts(doc: HabitualDoc, now: Date): Facts {
   const grouped = byDate(doc);
   const list = days(doc, now, grouped);
   const p = doc.profile;
-  const today = localDate(now);
+  const today = todayOf(doc, now);
 
   const count = (pred: (r: CompletionRecord) => boolean) => live.reduce((n, r) => n + (pred(r) ? 1 : 0), 0);
   const timed = live.filter((r) => r.timerUsed);

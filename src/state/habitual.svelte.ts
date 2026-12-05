@@ -13,6 +13,7 @@ import type { EngineEvent, Result } from '../domain/engine';
 import { profileLevel, skillLevel } from '../domain/progression';
 import { isDue } from '../domain/schedule';
 import type { HabitualDoc, Settings, Skill, Task } from '../domain/types';
+import type { LocalDate } from '../domain/dates';
 
 type Listener = (events: EngineEvent[]) => void;
 
@@ -190,6 +191,16 @@ class HabitualState {
 
   boost(taskId: string) {
     return this.run((doc, now) => engine.applyBoost(doc, taskId, now));
+  }
+
+  /** Lets a due recurring task go this time; resolves to the date it was due, for Undo. */
+  skip(taskId: string) {
+    return this.run((doc, now) => engine.skipTask(doc, taskId, now));
+  }
+
+  /** Moves a task's due date; resolves to the date it had. */
+  moveDue(taskId: string, date: LocalDate) {
+    return this.run((doc) => engine.moveDueDate(doc, taskId, date));
   }
 
   unboost(taskId: string) {

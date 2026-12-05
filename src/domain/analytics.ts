@@ -5,7 +5,7 @@
 // ============================================================
 
 import { ACHIEVEMENTS, CATEGORIES, type Rarity } from './achievements';
-import { addDays, daysBetween, isoWeek, localDate, parts, weekday, type IsoWeek, type LocalDate } from './dates';
+import { addDays, daysBetween, isoWeek, todayOf, parts, weekday, type IsoWeek, type LocalDate } from './dates';
 import { days, facts, type Day } from './facts';
 import { BOSS_MULTIPLIER, masteryTier, prestigeStars, skillLevel } from './progression';
 import type { CompletionRecord, EffortTier, HabitualDoc, ScheduleMode } from './types';
@@ -155,7 +155,7 @@ function topCounts(records: readonly CompletionRecord[], limit = 10): Ranked[] {
 }
 
 export function analytics(doc: HabitualDoc, now: Date, labels: { tier: (t: EffortTier) => string; mode: (m: ScheduleMode) => string }): Analytics {
-  const today = localDate(now);
+  const today = todayOf(doc, now);
   const live = doc.completions.filter((r) => !r.isUndone);
   const list = days(doc, now);
   const f = facts(doc, now);

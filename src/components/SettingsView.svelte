@@ -8,7 +8,9 @@
   import { ui } from '../state/ui.svelte';
   import Icon from './ui/Icon.svelte';
   import BackupSection from './BackupSection.svelte';
-  import { Switch, TimeField } from 'dusk-dawn';
+  import { Select, Switch, TimeField } from 'dusk-dawn';
+  import { MAX_DAY_END } from '../domain/dates';
+  import { timeOfDay } from '../i18n';
   import type { NotificationToggles } from '../domain/types';
   import { askPermission, permission, type Permission } from '../platform/notifications';
 
@@ -26,6 +28,12 @@
     void habitual.updateSettings({ notificationToggles: { ...toggles, [key]: value } });
     if (value && access === 'prompt') void allow();
   }
+
+  /** Midnight, then each hour up to the latest a day may run on to. */
+  const DAY_ENDS = Array.from({ length: MAX_DAY_END + 1 }, (_, h) => ({
+    value: h,
+    label: h === 0 ? t('settings.midnight') : timeOfDay(`2026-01-01T0${h}:00:00`),
+  }));
 
   const THEMES: { id: ThemeSetting; key: MessageKey }[] = [
     { id: 'system', key: 'settings.system' },
@@ -59,6 +67,14 @@
       <span class="settings-row-text"><span class="settings-row-title">{t('goal.title')}</span><span class="settings-row-hint">{t('settings.goalHint')}</span></span>
       <span class="settings-row-value">{habitual.profile.activeDailyXPGoal} XP</span>
     </button>
+    <div class="settings-row">
+      <span class="settings-row-icon"><Icon name="moon" /></span>
+      <span class="settings-row-text">
+        <span class="settings-row-title" id="dayEndsLabel">{t('settings.dayEnds')}</span>
+        <span class="settings-row-hint" id="dayEndsHint">{t('settings.dayEndsHint')}</span>
+      </span>
+      <Select id="dayEndsAt" labelledby="dayEndsLabel" describedby="dayEndsHint" class="settings-select" value={settings.dayEndsAt} options={DAY_ENDS} onchange={(v) => void habitual.updateSettings({ dayEndsAt: v })} />
+    </div>
   </div>
 
   <h2 class="t-section-label">{t('settings.notifications')}</h2>

@@ -270,6 +270,8 @@ export interface Settings {
   onboarded: boolean;
   /** HH:MM, when the Daily XP Goal nudge fires if the goal is unmet. */
   dailyNudgeTime: string;
+  /** Hours after midnight the day ends (0–4): until then, the small hours count as the day before. */
+  dayEndsAt: number;
   quietHoursStart: string;
   quietHoursEnd: string;
   notificationToggles: NotificationToggles;
