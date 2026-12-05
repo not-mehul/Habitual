@@ -17,7 +17,7 @@ import java.util.Iterator;
  * The bridge from the app to its home-screen widgets (src/platform/widget.ts).
  * The app sends the lines to show and the art, painted as PNG; they are kept
  * here, so the widgets can draw without the app running, and every widget
- * is redrawn.
+ * is redrawn. The app also takes the tasks ticked off on the widget.
  */
 @CapacitorPlugin(name = "HabitualWidget")
 public class HabitualWidgetPlugin extends Plugin {
@@ -57,5 +57,14 @@ public class HabitualWidgetPlugin extends Plugin {
         TodayWidget.refresh(context);
         RankWidget.refresh(context);
         call.resolve();
+    }
+
+    /** The tasks ticked off on the widget since the app last looked, each with the moment (ms) it was ticked. */
+    @PluginMethod
+    public void takeTicks(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("ticks", WidgetTicks.take(getContext()));
+        TodayWidget.refresh(getContext());
+        call.resolve(result);
     }
 }

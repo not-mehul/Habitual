@@ -2,7 +2,8 @@
 // The home-screen widgets (Android): Today, and Rank & badges. The
 // native side (HabitualWidgetPlugin.java) keeps what was last sent and
 // draws it; this file sends it whenever the document is saved and when
-// the app comes back.
+// the app comes back. It also takes the tasks ticked off on the Today
+// widget, for the app to count.
 //
 // The rank emblem and the nearest badge are the app's own SVG art
 // (src/art), painted here to PNG: each var(--art-…) is resolved from a
@@ -16,8 +17,15 @@ import { RANKS } from '../domain/progression';
 import type { HabitualDoc } from '../domain/types';
 import { widgetData, type WidgetArt, type WidgetLines } from '../lib/widgetData';
 
+/** A task ticked off on the Today widget, and when (ms since the epoch). */
+export interface WidgetTick {
+  taskId: string;
+  at: number;
+}
+
 interface WidgetIO {
   update(options: { lines: WidgetLines; images: Partial<Record<'rank' | 'badge', string>> }): Promise<void>;
+  takeTicks(): Promise<{ ticks: WidgetTick[] }>;
 }
 
 const Widget = registerPlugin<WidgetIO>('HabitualWidget');
@@ -92,5 +100,19 @@ export async function refreshWidgets(doc: HabitualDoc, now: Date): Promise<void>
     lastArt = artKey;
   } catch (err) {
     console.warn('The widgets could not be updated:', err);
+  }
+}
+
+/** The tasks ticked off on the widget since the app last looked, oldest first; the widget forgets them. */
+export async function takeWidgetTicks(): Promise<WidgetTick[]> {
+  if (!Capacitor.isNativePlatform()) return [];
+  try {
+    const { ticks } = await Widget.takeTicks();
+    return (ticks ?? [])
+      .filter((x) => typeof x?.taskId === 'string' && Number.isFinite(x.at))
+      .sort((a, b) => a.at - b.at);
+  } catch (err) {
+    console.warn('The widget ticks could not be read:', err);
+    return [];
   }
 }

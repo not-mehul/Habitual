@@ -22,6 +22,13 @@ export interface WidgetLines {
   level: string;
   levelPercent: string;
   badge: string;
+  /** Up to three tasks due, to tick off on the widget: their ids and names ('' for none). */
+  row1Id: string;
+  row1Title: string;
+  row2Id: string;
+  row2Title: string;
+  row3Id: string;
+  row3Title: string;
 }
 
 export interface WidgetArt {
@@ -42,7 +49,8 @@ export function widgetData(doc: HabitualDoc, now: Date): { lines: WidgetLines; a
   const due = doc.tasks
     .filter((task) => !task.isArchived && isDue(task, today))
     .sort((a, b) => Number(isOverdue(b, today)) - Number(isOverdue(a, today)) || (a.nextDueDate ?? '').localeCompare(b.nextDueDate ?? '') || a.title.localeCompare(b.title));
-  const shown = due.slice(0, 3).map((task) => task.title);
+  const shown = due.slice(0, 3);
+  const row = (i: number) => shown[i] ?? null;
   const near = closest(doc, now, 1)[0];
   const won = Object.keys(doc.achievements).length;
 
@@ -53,7 +61,14 @@ export function widgetData(doc: HabitualDoc, now: Date): { lines: WidgetLines; a
       streak: String(streak),
       status: xp >= goal ? t('widget.goalMet') : t('today.toGo', { xp: n(goal - xp) }),
       goalPercent: String(Math.round(Math.min(1, xp / Math.max(1, goal)) * 100)),
-      next: due.length ? t('widget.next', { tasks: shown.join(' · ') }) + (due.length > shown.length ? ` ${t('widget.more', { count: due.length - shown.length })}` : '') : t('widget.nothingDue'),
+      // Under the rows: how many more, or that nothing is due.
+      next: due.length > shown.length ? t('widget.more', { count: due.length - shown.length }) : due.length ? '' : t('widget.nothingDue'),
+      row1Id: row(0)?.id ?? '',
+      row1Title: row(0)?.title ?? '',
+      row2Id: row(1)?.id ?? '',
+      row2Title: row(1)?.title ?? '',
+      row3Id: row(2)?.id ?? '',
+      row3Title: row(2)?.title ?? '',
       rankEyebrow: t('profile.rankEra', { numeral: rank.numeral, era: ERAS[rank.era - 1] ?? '' }),
       rankTitle: rankName(progress.level),
       level: `${t('profile.level', { level: progress.level })} · ${t('profile.toNext', { xp: n(progress.toNext), level: progress.level + 1 })}`,

@@ -12,7 +12,10 @@ describe('the widgets', () => {
     const fresh = widgetData(doc, now);
     expect(fresh.lines.xp).toBe('0');
     expect(fresh.lines.goalPercent).toBe('0');
-    expect(fresh.lines.next).toContain('Take out the bins');
+    expect(fresh.lines.row1Title).toBe('Take out the bins');
+    expect(fresh.lines.row1Id).not.toBe('');
+    expect(fresh.lines.row2Id).toBe('');
+    expect(fresh.lines.next).toBe('');
     expect(fresh.art.rank).toBe(1);
   });
 

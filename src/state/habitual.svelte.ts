@@ -12,7 +12,7 @@ import * as engine from '../domain/engine';
 import type { EngineEvent, Result } from '../domain/engine';
 import { profileLevel, skillLevel } from '../domain/progression';
 import { isDue } from '../domain/schedule';
-import type { HabitualDoc, Settings, Skill, Task } from '../domain/types';
+import type { CompletionRecord, HabitualDoc, Settings, Skill, Task } from '../domain/types';
 import type { LocalDate } from '../domain/dates';
 
 type Listener = (events: EngineEvent[]) => void;
@@ -123,7 +123,12 @@ class HabitualState {
   }
 
   /** As run, but hands the events back instead of announcing them (the caller says them itself). */
-  private runWithEvents<T>(change: (doc: HabitualDoc, now: Date) => Result<T>, quiet = true): Promise<{ value: T; events: EngineEvent[] }> {
+  private runWithEvents<T>(
+    change: (doc: HabitualDoc, now: Date) => Result<T>,
+    quiet = true,
+    /** Runs before today is settled: for changes that belong to earlier moments. */
+    early?: (doc: HabitualDoc, now: Date) => Result,
+  ): Promise<{ value: T; events: EngineEvent[] }> {
     const go = this.queue
       .catch(() => undefined)
       .then(async () => {
@@ -131,7 +136,9 @@ class HabitualState {
         const now = new Date();
         this.now = now;
         const previous = this.doc;
-        const settled = previous.settings.onboarded ? engine.reconcile(previous, now, Math.random) : { doc: previous, events: [] };
+        const before = early && previous.settings.onboarded ? early(previous, now) : { doc: previous, events: [] };
+        const reconciled = previous.settings.onboarded ? engine.reconcile(before.doc, now, Math.random) : { doc: previous, events: [] };
+        const settled = { doc: reconciled.doc, events: [...before.events, ...reconciled.events] };
         const changed = change(settled.doc, now);
         // Feats earned by the change (or by the days just settled) unlock with it.
         const feats = previous.settings.onboarded ? engine.settleAchievements(changed.doc, now) : { doc: changed.doc, events: [] };
@@ -148,6 +155,20 @@ class HabitualState {
       });
     this.queue = go;
     return go;
+  }
+
+  /** Counts the tasks ticked off on the widget, each at the moment of its tick. Resolves to the records made. */
+  applyOutsideTicks(ticks: readonly engine.OutsideTick[]) {
+    let records: CompletionRecord[] = [];
+    return this.runWithEvents(
+      (doc) => ({ doc, events: [], value: undefined }),
+      true,
+      (doc, now) => {
+        const r = engine.applyOutsideTicks(doc, ticks, now, Math.random);
+        records = r.value;
+        return { ...r, value: undefined };
+      },
+    ).then(({ events }) => ({ records, events }));
   }
 
   /** Completes a task; the events come back with the record, for the completion toast. */

@@ -43,11 +43,40 @@ function words(n: PlannedNotification): { title: string; body: string } {
   }
 }
 
+/** A task reminder's buttons: Done, and Tomorrow. Each opens the app, which does it in view, with Undo. */
+const TASK_ACTIONS = 'task';
+export type ReminderAction = 'done' | 'tomorrow' | 'open';
+
 let channelMade = false;
 async function channel(): Promise<void> {
   if (channelMade) return;
   await LocalNotifications.createChannel({ id: CHANNEL, name: t('notify.channel'), description: t('notify.channelHint'), importance: 3 }).catch(() => undefined);
+  await LocalNotifications.registerActionTypes({
+    types: [
+      {
+        id: TASK_ACTIONS,
+        actions: [
+          { id: 'done', title: t('notify.actionDone') },
+          { id: 'tomorrow', title: t('notify.actionTomorrow') },
+        ],
+      },
+    ],
+  }).catch(() => undefined);
   channelMade = true;
+}
+
+/**
+ * Calls back when a task reminder is tapped or one of its buttons is: with
+ * the task it is for. A tap on any other notification just opens the app.
+ * Android holds the event until this listens, so it works from a cold start.
+ */
+export async function listenForReminders(handle: (action: ReminderAction, taskId: string) => void): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  await LocalNotifications.addListener('localNotificationActionPerformed', ({ actionId, notification }) => {
+    const taskId: unknown = (notification.extra as { taskId?: unknown } | undefined)?.taskId;
+    if (typeof taskId !== 'string') return;
+    handle(actionId === 'done' ? 'done' : actionId === 'tomorrow' ? 'tomorrow' : 'open', taskId);
+  });
 }
 
 let queue: Promise<void> = Promise.resolve();
@@ -70,6 +99,7 @@ export function syncNotifications(doc: HabitualDoc, now = new Date()): Promise<v
           channelId: CHANNEL,
           schedule: { at: n.at, allowWhileIdle: true },
           isExactNotification: false,
+          ...(n.taskId ? { actionTypeId: TASK_ACTIONS, extra: { taskId: n.taskId } } : {}),
         })),
       });
     })
