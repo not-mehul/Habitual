@@ -46,6 +46,10 @@ test('a day that ends at 2am keeps the small hours for the day before', async ({
   await page.click('#dayEndsAt');
   await page.getByRole('option', { name: '2:00 AM' }).click();
   await expect(page.locator('#dayEndsAt')).toContainText('2:00 AM');
+  // Changes are saved one after another: once a later one shows, this one is saved.
+  const dawn = page.getByRole('radio', { name: 'Dawn' });
+  await dawn.click();
+  await expect(dawn).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
   // 01:30 on Tuesday is still Monday.
   await page.clock.fastForward('16:30:00');
