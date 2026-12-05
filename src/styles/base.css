@@ -101,6 +101,31 @@ ol {
 .list-head .icon {
   color: var(--accent-amber);
 }
+/* A heading that stays under the tab bar while its list scrolls by; once
+   stuck, a strip of the page's top colour runs behind it, edge to edge, as
+   behind the tab bar. */
+.list-head.is-sticky {
+  position: sticky;
+  top: calc(var(--inset-top) + var(--tabs-h, 4.5rem));
+  z-index: 10;
+  margin-bottom: 0;
+  padding-bottom: var(--space-3);
+}
+.list-head.is-sticky::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw);
+  background: color-mix(in srgb, var(--bg-grad-top) 96%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-toggle) ease-out;
+}
+.list-head.is-sticky.is-stuck::before {
+  opacity: 1;
+}
 .list-toggle {
   width: 100%;
   min-height: 44px;

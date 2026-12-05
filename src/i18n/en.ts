@@ -66,6 +66,8 @@ export default {
   'tasks.title': 'Every task',
   'tasks.count': { one: '1 task', other: '{count} tasks' },
   'tasks.noMatch': 'No task matches this filter.',
+  'tasks.search': 'Search tasks',
+  'tasks.noSearchMatch': 'No task matches this search.',
   'tasks.archived': 'Archived and finished',
   'filter.label': 'Show',
   'filter.all': 'All',

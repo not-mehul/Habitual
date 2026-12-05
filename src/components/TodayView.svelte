@@ -171,7 +171,7 @@
   {:else}
     {#if overdue.length}
       <SectionHead level="h2" title={t('today.overdue')} count={overdue.length} tone="danger" />
-      <ul class="panel task-list is-overdue" id="overdueToday">
+      <ul class="panel task-list is-late" id="overdueToday">
         {#each overdue as task (task.id)}<TaskRow {task} showDue />{/each}
       </ul>
     {/if}

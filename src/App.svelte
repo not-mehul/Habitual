@@ -53,6 +53,11 @@
   // neither covers the card's buttons nor runs out its Undo behind it.
   const revealing = $derived(ui.reveals.length > 0);
   $effect(() => (revealing ? ui.holdToast() : undefined));
+  // Sticky list headings sit just under the tab bar, however tall it is.
+  let tabsHeight = $state(0);
+  $effect(() => {
+    if (tabsHeight) document.documentElement.style.setProperty('--tabs-h', `${tabsHeight}px`);
+  });
 
   // Easter eggs (style.md §11.3). The Konami code ticks off every chore in
   // spirit; seven taps on the title spin the level badges.
@@ -121,7 +126,7 @@
     {/if}
 
     {#if ui.tab !== 'settings'}
-      <nav class="app-tabs tab-bar-sticky" use:markStuck>
+      <nav class="app-tabs tab-bar-sticky" use:markStuck bind:clientHeight={tabsHeight}>
         <IconTabs {tabs} value={ui.tab} label={t('tabs.sections')} onselect={(id) => ui.go(id)} />
         <TimerChip />
       </nav>
