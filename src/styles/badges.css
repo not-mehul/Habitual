@@ -1,0 +1,110 @@
+/* ─── The badge cabinet ──────────────────────────────────────── */
+
+.badge-cats {
+  margin: var(--space-3) 0 var(--space-4);
+}
+.badge-open {
+  align-self: stretch;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}
+.badge-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Medals on a shelf: art, name, and how far along. */
+.medal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.5rem), 1fr));
+  gap: var(--space-3) var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.medal-grid.is-shelf {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.5rem), 1fr));
+  margin-bottom: 0;
+}
+.medal,
+.rank-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--corner-md);
+  text-align: center;
+}
+.medal-title {
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  color: var(--text-heading);
+  overflow-wrap: anywhere;
+}
+.medal-state {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-dim);
+}
+.medal.is-won .medal-state {
+  color: var(--accent-sage);
+}
+
+/* The ranks, side by side, the current one lit. */
+.rank-strip {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: var(--space-2) var(--space-1) var(--space-3);
+  margin: 0 calc(-1 * var(--space-1)) var(--space-4);
+}
+.rank-strip li {
+  flex: 0 0 6.5rem;
+  scroll-snap-align: center;
+}
+.rank-strip li.is-current .rank-cell {
+  background: rgba(var(--accent-amber-rgb), 0.1);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-amber-rgb), 0.45);
+}
+.next-rank {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  margin-bottom: var(--space-2);
+  text-align: left;
+}
+.next-rank-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.next-rank-title {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  color: var(--text-heading);
+}
+.profile-emblem {
+  flex-shrink: 0;
+  border-radius: var(--corner-full);
+  filter: drop-shadow(0 8px 24px rgba(var(--accent-amber-rgb), 0.25));
+}
+.notify-note {
+  padding: var(--space-3) 0;
+}
+#notificationSettings .notice {
+  margin: var(--space-3) 0;
+}
+
+/* A time under the switch it belongs to: TimeField brings its own label. */
+.settings-time {
+  padding: var(--space-2) 0 var(--space-4);
+  border-bottom: 1px solid var(--border-faint);
+}

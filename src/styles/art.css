@@ -1,0 +1,113 @@
+/* ─── Artwork: medals and rank emblems (src/art) ───────────────── */
+
+.art-piece {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.art.is-locked {
+  filter: saturate(0.3) brightness(0.62);
+}
+.art-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+.art-ring circle {
+  fill: none;
+  stroke-width: 4;
+}
+.art-ring-track {
+  stroke: var(--chart-track);
+}
+.art-ring-fill {
+  stroke: var(--accent-amber);
+  stroke-linecap: round;
+}
+.art-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+.art-card .meter {
+  align-self: stretch;
+}
+.art-card .btn-row {
+  align-self: stretch;
+}
+.art-card-stage {
+  padding: var(--space-2) 0;
+}
+.art-card-text {
+  max-width: 32ch;
+}
+.art-card-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.art-card-rewards li {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid rgba(var(--accent-amber-rgb), 0.4);
+  border-radius: var(--corner-full);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--accent-amber);
+}
+.art-card.is-reveal .art-card-stage {
+  animation: art-strike var(--dur-celebrate) var(--spring-spatial-slow) both;
+}
+.art-card.is-reveal .art-card-stage .art {
+  filter: drop-shadow(0 0 28px rgba(var(--accent-bright-rgb), 0.45));
+}
+@keyframes art-strike {
+  from {
+    transform: scale(0.4) rotate(-25deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art-card.is-reveal .art-card-stage {
+    animation: none;
+  }
+}
+
+/* The metals each piece is struck in, from the theme's tokens. Every
+   piece carries data-theme="dark", so these resolve to Dusk values
+   in either theme: a medal looks the same on any table. */
+
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  --art-deep: var(--on-accent);
+  --art-bronze-hi: var(--scale-3);
+  --art-bronze-mid: var(--scale-4);
+  --art-bronze-lo: color-mix(in oklab, var(--scale-4) 55%, var(--on-accent));
+  --art-silver-hi: var(--text-strong);
+  --art-silver-mid: var(--text-dim);
+  --art-silver-lo: var(--text-faint);
+  --art-gold-hi: var(--accent-bright-hover);
+  --art-gold-mid: var(--accent-bright);
+  --art-gold-lo: var(--accent-amber);
+  --art-plat-hi: var(--text-heading);
+  --art-plat-mid: var(--accent-sage);
+  --art-plat-lo: color-mix(in oklab, var(--accent-sage) 55%, var(--on-accent));
+  --art-myth-hi: var(--accent-bright);
+  --art-myth-mid: var(--scale-5);
+  --art-myth-lo: var(--accent-sage);
+  --art-stone-hi: var(--text-faint);
+  --art-stone-mid: var(--border);
+  --art-stone-lo: var(--bg-grad-top);
+}

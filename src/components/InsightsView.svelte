@@ -14,6 +14,7 @@
   import Icon from './ui/Icon.svelte';
   import BarList from './BarList.svelte';
   import type { ScheduleMode } from '../domain/types';
+  import SectionHead from './ui/SectionHead.svelte';
 
   const MODE_KEY: Record<ScheduleMode, MessageKey> = { FIXED: 'mode.fixed', ROLLING: 'mode.rolling', REPEATABLE_ANYTIME: 'mode.anytime', ONE_OFF: 'mode.oneOff' };
   const a = $derived(analytics(habitual.doc, habitual.now, { tier: tierLabel, mode: (m) => t(MODE_KEY[m]) }));
@@ -68,7 +69,7 @@
     <EmptyState icon="chart" title={t('insights.emptyTitle')} text={t('insights.emptyText')} action={t('tabs.today')} onaction={() => ui.go('today')} />
   {:else}
     <!-- The year at a glance -->
-    <h3 class="list-head">{t('insights.year')}</h3>
+    <SectionHead title={t('insights.year')} />
     <div class="panel heat-panel">
       <div class="heat-scroll">
         <div class="heat-months" aria-hidden="true">
@@ -101,7 +102,7 @@
     </div>
 
     <!-- XP -->
-    <h3 class="list-head">{t('insights.xp')}</h3>
+    <SectionHead title={t('insights.xp')} />
     <dl class="hairline-grid stat-grid">
       <div class="stat-tile"><dd class="t-stat tabular">{n(a.xp.today)}</dd><dt class="t-field-label">{t('xp.today')}</dt></div>
       <div class="stat-tile"><dd class="t-stat tabular">{n(a.xp.week)}</dd><dt class="t-field-label">{t('xp.week')}</dt></div>
@@ -112,7 +113,7 @@
     </dl>
     <p class="t-hint">{t('xp.averages', { d7: n(a.averages.d7), d30: n(a.averages.d30), d90: n(a.averages.d90) })}</p>
 
-    <h3 class="list-head">{t('insights.skills')}</h3>
+    <SectionHead title={t('insights.skills')} />
     <div class="panel">
       <BarList
         label={t('insights.skills')}
@@ -120,14 +121,14 @@
       />
     </div>
 
-    <h3 class="list-head">{t('insights.effort')}</h3>
+    <SectionHead title={t('insights.effort')} />
     <div class="panel insight-pair">
       <BarList label={t('task.effort')} rows={a.tiers.map((s) => ({ label: s.label, value: s.xp, text: `${t('insights.done', { count: s.count })} · ${pct(s.share)}` }))} />
       <BarList label={t('task.schedule')} rows={a.modes.map((s) => ({ label: s.label, value: s.xp, text: `${t('insights.done', { count: s.count })} · ${pct(s.share)}` }))} />
     </div>
 
     <!-- Time, speed and rhythm -->
-    <h3 class="list-head">{t('insights.time')}</h3>
+    <SectionHead title={t('insights.time')} />
     <dl class="hairline-grid stat-grid">
       <div class="stat-tile"><dd class="t-stat tabular">{a.time.timerHoursAll}</dd><dt class="t-field-label">{t('time.hoursAll')}</dt></div>
       <div class="stat-tile"><dd class="t-stat tabular">{a.time.timerHours30}</dd><dt class="t-field-label">{t('time.hours30')}</dt></div>
@@ -142,7 +143,7 @@
       <div class="panel"><BarList label={t('time.perSkill')} rows={a.time.perSkill.map((s) => ({ label: s.label, value: s.value, text: t('time.hours', { count: s.value }) }))} /></div>
     {/if}
 
-    <h3 class="list-head">{t('insights.week')}</h3>
+    <SectionHead title={t('insights.week')} />
     <div class="panel">
       <div class="weekday-chart" role="img" aria-label={a.weekdays.map((w) => `${weekdayShort(w.label)} ${w.xp} XP`).join(', ')}>
         {#each a.weekdays as w (w.label)}
@@ -158,7 +159,7 @@
     </div>
 
     {#if a.topTasks.length}
-      <h3 class="list-head">{t('insights.top')}</h3>
+      <SectionHead title={t('insights.top')} />
       <div class="panel insight-pair">
         <BarList label={t('insights.top')} rows={a.topTasks.map((x) => ({ label: x.label, value: x.value, text: `${x.value}×` }))} />
         {#if a.topBoosted.length}<BarList label={t('insights.topBoosted')} rows={a.topBoosted.map((x) => ({ label: x.label, value: x.value, text: `${x.value}×` }))} />{/if}
@@ -166,7 +167,7 @@
     {/if}
 
     <!-- Streaks, rust, economy -->
-    <h3 class="list-head">{t('insights.streaks')}</h3>
+    <SectionHead title={t('insights.streaks')} />
     <dl class="hairline-grid stat-grid">
       <div class="stat-tile"><dd class="t-stat tabular">{a.streaks.current}</dd><dt class="t-field-label">{t('profile.streak')}</dt></div>
       <div class="stat-tile"><dd class="t-stat tabular">{a.streaks.longest}</dd><dt class="t-field-label">{t('profile.longest')}</dt></div>
@@ -183,7 +184,7 @@
     </div>
 
     <!-- Boss Projects and badges -->
-    <h3 class="list-head">{t('insights.boss')}</h3>
+    <SectionHead title={t('insights.boss')} />
     <dl class="hairline-grid stat-grid">
       <div class="stat-tile"><dd class="t-stat tabular">{a.boss.defeated}</dd><dt class="t-field-label">{t('boss.defeated')}</dt></div>
       <div class="stat-tile"><dd class="t-stat tabular">{a.boss.expired}</dd><dt class="t-field-label">{t('boss.expired')}</dt></div>
@@ -192,7 +193,7 @@
     </dl>
     <p class="t-hint">{bossLine}</p>
 
-    <h3 class="list-head">{t('insights.badges')}</h3>
+    <SectionHead title={t('insights.badges')} />
     <div class="panel">
       <BarList label={t('insights.badges')} max={1} rows={a.badges.perTier.map((x) => ({ label: t(`rarity.${x.tier.toLowerCase()}` as MessageKey), value: x.total ? x.unlocked / x.total : 0, text: `${x.unlocked} / ${x.total}` }))} />
       <p class="field-hint">{t('badges.line', { unlocked: a.badges.unlocked, total: a.badges.total, hidden: a.badges.hiddenFound, hiddenTotal: a.badges.hiddenTotal })}</p>
@@ -200,7 +201,7 @@
     </div>
 
     <!-- Personal records -->
-    <h3 class="list-head">{t('insights.records')}</h3>
+    <SectionHead title={t('insights.records')} />
     <div class="panel settings-group records">
       {#if a.records.bestDay}<div class="settings-row"><span class="settings-row-text"><span class="settings-row-title">{t('pr.bestDay')}</span><span class="settings-row-hint">{shortDate(a.records.bestDay.when)}</span></span><span class="settings-row-value">{n(a.records.bestDay.value)} XP</span></div>{/if}
       {#if a.records.bestWeek}<div class="settings-row"><span class="settings-row-text"><span class="settings-row-title">{t('pr.bestWeek')}</span><span class="settings-row-hint">{a.records.bestWeek.when}</span></span><span class="settings-row-value">{n(a.records.bestWeek.value)} XP</span></div>{/if}

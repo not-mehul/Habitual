@@ -17,6 +17,8 @@
   import Art from './ui/Art.svelte';
   import { closest, latest } from '../lib/badges';
   import { boostAllowance } from '../domain/progression';
+  import SectionHead from './ui/SectionHead.svelte';
+  import Medal from './ui/Medal.svelte';
 
   const p = $derived(habitual.profile);
   const progress = $derived(profileProgress(p.totalProfileXP));
@@ -111,13 +113,13 @@
     </button>
   {/if}
 
-  <h3 class="list-head">{t('badges.title')} <span class="badge">{won} / {ACHIEVEMENTS.length}</span></h3>
+  <SectionHead title={t('badges.title')} count="{won} / {ACHIEVEMENTS.length}" />
   <div class="panel badge-panel">
     {#if recent.length}
       <p class="t-field-label">{t('badges.recent')}</p>
       <ul class="medal-grid is-shelf">
         {#each recent as badge (badge.id)}
-          <li><button type="button" class="medal dd-pressable" onclick={() => (ui.detail = { kind: 'badge', id: badge.id })}><Art {badge} size={64} /><span class="medal-title">{badge.title}</span></button></li>
+          <li><Medal {badge} size={64} onclick={() => (ui.detail = { kind: 'badge', id: badge.id })} /></li>
         {/each}
       </ul>
     {:else}
@@ -128,11 +130,7 @@
       <ul class="medal-grid is-shelf">
         {#each near as { badge, count, fraction } (badge.id)}
           <li>
-            <button type="button" class="medal dd-pressable" onclick={() => (ui.detail = { kind: 'badge', id: badge.id })}>
-              <Art {badge} locked progress={fraction} size={64} />
-              <span class="medal-title">{badge.title}</span>
-              <span class="medal-state tabular">{n(count)} / {n(badge.target)}</span>
-            </button>
+            <Medal {badge} locked progress={fraction} size={64} state="{n(count)} / {n(badge.target)}" onclick={() => (ui.detail = { kind: 'badge', id: badge.id })} />
           </li>
         {/each}
       </ul>
@@ -142,7 +140,7 @@
     </button>
   </div>
 
-  <h3 class="list-head">{t('ranks.title')} <span class="badge">{p.highestRankReached} / {RANKS.length}</span></h3>
+  <SectionHead title={t('ranks.title')} count="{p.highestRankReached} / {RANKS.length}" />
   <ol class="rank-strip" id="rankStrip" bind:this={strip} aria-label={t('ranks.title')}>
     {#each RANKS as r (r.index)}
       {@const reached = r.index <= p.highestRankReached}
@@ -156,7 +154,7 @@
     {/each}
   </ol>
 
-  <h3 class="list-head">{t('profile.record')}</h3>
+  <SectionHead title={t('profile.record')} />
   <dl class="hairline-grid stat-grid">
     <div class="stat-tile"><dd class="t-stat tabular">{habitual.streak}</dd><dt class="t-field-label">{t('profile.streak')}</dt></div>
     <div class="stat-tile"><dd class="t-stat tabular">{p.longestStreak}</dd><dt class="t-field-label">{t('profile.longest')}</dt></div>
@@ -168,7 +166,7 @@
     <div class="stat-tile"><dd class="t-stat tabular">{timerHours}</dd><dt class="t-field-label">{t('profile.timerHours')}</dt></div>
   </dl>
 
-  <h3 class="list-head">{t('profile.tokens')}</h3>
+  <SectionHead title={t('profile.tokens')} />
   <div class="panel settings-group">
     <div class="settings-row">
       <span class="settings-row-icon"><Icon name="snowflake" /></span>
@@ -192,7 +190,7 @@
     </div>
   </div>
 
-  <h3 class="list-head">{t('goal.title')}</h3>
+  <SectionHead title={t('goal.title')} />
   <div class="panel goal-panel">
     <Stepper id="goalStepper" value={goalShown} min={MIN_DAILY_GOAL} max={MAX_DAILY_GOAL} step={25} label={t('goal.title')} unit=" XP" onchange={(v) => (goalDraft = v)} />
     <p class="field-hint">{p.firstActivityDate === null ? t('goal.hintNow') : t('goal.hintTomorrow')}</p>
@@ -207,7 +205,7 @@
     {/if}
   </div>
 
-  <h3 class="list-head">{t('vacation.title')}</h3>
+  <SectionHead title={t('vacation.title')} />
   <div class="panel vacation-panel">
     {#if p.vacation.isActive && p.vacation.startDate && p.vacation.endDate}
       <p class="t-body-small">{t('vacation.planned', { start: longDate(p.vacation.startDate), end: longDate(p.vacation.endDate) })}</p>
@@ -229,7 +227,7 @@
     {/if}
   </div>
 
-  <h3 class="list-head">{t('titles.title')}</h3>
+  <SectionHead title={t('titles.title')} />
   <div class="chip-row" role="radiogroup" aria-label={t('titles.title')}>
     <button type="button" class="chip" role="radio" aria-checked={p.equippedTitleId === null} onclick={() => void habitual.equipTitle(null)}>{t('titles.none')}</button>
     {#each titles as info (info.id)}

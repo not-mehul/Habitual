@@ -1,0 +1,138 @@
+/* ─── Task rows (style.md §7.2) ──────────────────────────────── */
+
+.task-list {
+  padding: var(--space-2) var(--space-4);
+}
+.task-row,
+.upcoming-row,
+.done-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  border-bottom: 1px solid var(--border-faint);
+}
+.task-row:last-child,
+.upcoming-row:last-child,
+.done-row:last-child {
+  border-bottom: 0;
+}
+.task-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--corner-full);
+  color: transparent;
+  transition:
+    color var(--spring-effects-fast-dur) var(--spring-effects-fast),
+    transform var(--spring-spatial-fast-dur) var(--spring-spatial-fast);
+}
+.task-check::before {
+  content: '';
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--text-dim);
+  border-radius: var(--corner-full);
+  background: var(--input-bg);
+}
+.task-check {
+  position: relative;
+}
+.task-check .icon {
+  position: relative;
+}
+.task-check:hover,
+.task-check:focus-visible {
+  color: var(--accent-amber);
+}
+.task-check:active {
+  transform: scale(var(--press-scale));
+}
+.task-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) 0;
+  text-align: left;
+  border-radius: var(--corner-sm);
+}
+.task-title {
+  color: var(--text-heading);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.task-skill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.task-skill .icon {
+  color: var(--accent-amber);
+}
+.is-overdue {
+  color: var(--danger);
+}
+.task-flags {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+.chip-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.chip-status.is-rusty {
+  color: var(--danger);
+  border-color: rgba(var(--danger-rgb), 0.45);
+}
+.task-list.is-quiet .task-title {
+  color: var(--text-body);
+}
+.done-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  color: var(--accent-sage);
+}
+.done-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) 0;
+}
+.done-sum {
+  margin-left: auto;
+  color: var(--accent-amber);
+  letter-spacing: 0.05em;
+}
+.done-sum + .icon {
+  margin-left: var(--space-3) !important;
+}
+.done-xp {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--accent-amber);
+}

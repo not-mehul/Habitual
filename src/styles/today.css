@@ -1,0 +1,121 @@
+/* ─── Today ──────────────────────────────────────────────────── */
+
+.day-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.day-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.goal-ring {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+.goal-ring circle {
+  fill: none;
+  stroke-width: 10;
+}
+.goal-ring-track {
+  stroke: var(--chart-track);
+}
+.goal-ring-fill {
+  stroke: var(--accent-amber);
+  stroke-linecap: round;
+  transition: stroke-dasharray var(--spring-spatial-slow-dur) var(--spring-spatial-slow);
+}
+.goal-ring.is-met .goal-ring-fill {
+  stroke: var(--accent-bright);
+}
+.day-goal {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.day-xp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--text-heading);
+}
+.day-of {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--text-dim);
+}
+.day-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.day-stats dd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--corner-full);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--text-heading);
+}
+.day-stats .icon {
+  color: var(--accent-amber);
+}
+.day-stat-unit {
+  color: var(--text-dim);
+}
+.day-level {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) 0 0;
+  border-top: 1px solid var(--border-faint);
+  text-align: left;
+}
+.day-level-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--text-body);
+}
+.notice {
+  margin-bottom: var(--space-3);
+}
+
+/* The level, in a round badge: the one figure each skill and the profile wear. */
+.level-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 var(--space-2);
+  border: 1px solid rgba(var(--accent-amber-rgb), 0.5);
+  border-radius: var(--corner-full);
+  background: rgba(var(--accent-amber-rgb), 0.1);
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-heading);
+}
+.level-badge.is-large {
+  min-width: 76px;
+  height: 76px;
+  font-size: 2.25rem;
+  font-weight: var(--weight-emphasized);
+  box-shadow: 0 0 40px rgba(var(--accent-amber-rgb), 0.2);
+}

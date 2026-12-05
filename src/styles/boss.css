@@ -1,0 +1,35 @@
+/* ─── Boss Projects ──────────────────────────────────────────── */
+
+.boss-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  border-color: rgba(var(--danger-rgb), 0.4);
+  box-shadow: 0 0 48px rgba(var(--danger-rgb), 0.12);
+}
+.boss-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.boss-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.skill-icon.is-boss {
+  background: rgba(var(--danger-rgb), 0.12);
+  color: var(--danger);
+}
+.boss-hp .meter-fill {
+  background: var(--danger);
+}
+.boss-panel .btn-row {
+  margin: 0;
+}
+.chip-status.is-boss {
+  color: var(--danger);
+  border-color: rgba(var(--danger-rgb), 0.45);
+}

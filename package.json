@@ -2,7 +2,7 @@
   "name": "habitual",
   "version": "0.1.0",
   "private": true,
-  "description": "Habitual — the upkeep of a life, kept as a long game.",
+  "description": "Habitual \u2014 the upkeep of a life, kept as a long game.",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -17,6 +17,8 @@
     "test:watch": "vitest",
     "check": "dusk-dawn check && npm run lint && npm run typecheck && npm test",
     "test:e2e": "vite build && playwright test",
+    "test:visual": "vite build && playwright test -c playwright.visual.config.ts",
+    "test:visual:update": "vite build && playwright test -c playwright.visual.config.ts --update-snapshots",
     "sync": "npm run build && cap sync android",
     "android": "npm run sync && cap open android",
     "android:run": "npm run sync && cap run android",
