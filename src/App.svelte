@@ -44,6 +44,10 @@
   );
 
   $effect(() => applyTheme(habitual.settings.theme));
+  // While a reveal card is up the toast waits, unseen and unexpired, so it
+  // neither covers the card's buttons nor runs out its Undo behind it.
+  const revealing = $derived(ui.reveals.length > 0);
+  $effect(() => (revealing ? ui.holdToast() : undefined));
 
   // Easter eggs (style.md §11.3). The Konami code ticks off every chore in
   // spirit; seven taps on the title spin the level badges.
@@ -164,4 +168,5 @@
   </Modal>
 {/if}
 
-<Toast toast={ui.toast} onpause={() => ui.pauseToast()} onresume={() => ui.resumeToast()} onaction={() => ui.actOnToast()} />
+<!-- Out of the way while a reveal card is up (it would cover the card's buttons); held, not lost. -->
+<Toast toast={revealing ? null : ui.toast} onpause={() => ui.pauseToast()} onresume={() => ui.resumeToast()} onaction={() => ui.actOnToast()} />
