@@ -283,6 +283,10 @@ export interface Settings {
   lastBackupAt: string | null;
   /** ISO time of the last backup that failed, until one succeeds. */
   backupFailedAt: string | null;
+  /** The last week whose review was seen, so each is offered once. */
+  lastReviewedWeek: IsoWeek | null;
+  /** The one-time tips already shown (rust, boss, freeze…). */
+  seenTips: string[];
   /** This install, so a backup can tell another phone's file from its own. */
   deviceId: string;
 }

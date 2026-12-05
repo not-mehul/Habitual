@@ -112,6 +112,8 @@ export function emptySettings(): Settings {
     backupFolder: null,
     lastBackupAt: null,
     backupFailedAt: null,
+    lastReviewedWeek: null,
+    seenTips: [],
     deviceId: newId(),
   };
 }
@@ -258,6 +260,8 @@ function readSettings(raw: unknown): Settings {
     backupFolder: typeof obj(r.backupFolder).uri === 'string' ? { uri: obj(r.backupFolder).uri as string, name: str(obj(r.backupFolder).name, '') } : null,
     lastBackupAt: strOrNull(r.lastBackupAt),
     backupFailedAt: strOrNull(r.backupFailedAt),
+    lastReviewedWeek: typeof r.lastReviewedWeek === 'string' && /^\d{4}-W\d{2}$/.test(r.lastReviewedWeek) ? r.lastReviewedWeek : null,
+    seenTips: arr(r.seenTips).filter((x): x is string => typeof x === 'string'),
     deviceId: str(r.deviceId, base.deviceId),
   };
 }

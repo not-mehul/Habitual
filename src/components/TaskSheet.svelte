@@ -4,10 +4,11 @@
   // one main action, at the foot with the timer beside it; Archive is a quiet
   // line at the end. A task that has fallen due can be skipped or snoozed.
   import { addDays, weekday } from '../domain/dates';
+  import { CALENDAR_WEEKS, taskRecord } from '../domain/review';
   import { boostBlock, canSkip, canSnooze } from '../domain/engine';
   import { BASE_XP, BOOST_MULTIPLIER, maxSpeedBonus } from '../domain/progression';
   import { skillIcon } from '../domain/icons';
-  import { shortDate, t, timeOfDay } from '../i18n';
+  import { n, shortDate, t, timeOfDay } from '../i18n';
   import { check, fail, skip, snooze, startTimer, toggleBoost } from '../lib/actions';
   import { isBossTask } from '../domain/boss';
   import { parSuggestion } from '../domain/timer';
@@ -22,12 +23,8 @@
   const task = $derived(habitual.task(taskId));
   const skill = $derived(task ? habitual.skill(task.skillId) : undefined);
   const block = $derived(task ? boostBlock(habitual.doc, task) : null);
-  const history = $derived(
-    habitual.doc.completions
-      .filter((r) => r.taskId === taskId && !r.isUndone)
-      .slice(-5)
-      .reverse(),
-  );
+  const record = $derived(task ? taskRecord(habitual.doc, task, habitual.now) : null);
+  const lastDone = $derived(task?.lastCompletedDate ?? null);
   const close = () => (ui.taskId = null);
   const boss = $derived(task ? isBossTask(habitual.doc, task.id) : false);
   const timing = $derived(habitual.activeTimer?.taskId === taskId);
@@ -175,13 +172,19 @@
       </div>
     {/if}
 
-    {#if history.length}
-      <p class="t-field-label">{t('task.history')}</p>
-      <ul class="history">
-        {#each history as r (r.id)}
-          <li class="t-data-small"><span>{shortDate(r.localDate)}</span><span class="tabular">+{r.totalXPAwarded} XP</span></li>
-        {/each}
-      </ul>
+    {#if record && record.times > 0}
+      <p class="t-field-label">{t('task.record')}</p>
+      <dl class="hairline-grid stat-grid is-compact task-record" id="taskRecord">
+        <div class="stat-tile"><dd class="tabular">{n(record.times)}</dd><dt class="t-field-label">{t('task.times')}</dt></div>
+        <div class="stat-tile"><dd class="tabular">{n(record.weeksInARow)}</dd><dt class="t-field-label">{t('task.weeksInARow')}</dt></div>
+        <div class="stat-tile"><dd class="tabular">{n(record.recent)}</dd><dt class="t-field-label">{t('task.last30')}</dt></div>
+        {#if record.averageMinutes !== null}<div class="stat-tile"><dd class="tabular">{t('task.minutesShort', { minutes: record.averageMinutes })}</dd><dt class="t-field-label">{t('task.averageTime')}</dt></div>{/if}
+        {#if record.bestMinutes !== null && task.timeXPConfig.mode === 'SPEED_BONUS'}<div class="stat-tile"><dd class="tabular">{t('task.minutesShort', { minutes: record.bestMinutes })}</dd><dt class="t-field-label">{t('task.bestTime')}</dt></div>{/if}
+      </dl>
+      <div class="task-calendar" role="img" aria-label={t('task.calendar', { weeks: CALENDAR_WEEKS, count: record.calendar.filter((d) => d.count > 0).length })}>
+        {#each record.calendar as d (d.date)}<span class="heat-cell" class:heat-met_3={d.count > 0} class:is-future={d.count < 0}></span>{/each}
+      </div>
+      {#if lastDone}<p class="t-data-small task-last">{t('task.lastDone', { date: shortDate(lastDone) })}</p>{/if}
     {/if}
 
     {#if !task.isArchived}

@@ -22,6 +22,9 @@
   import CatalogSheet from './components/CatalogSheet.svelte';
   import TimerChip from './components/TimerChip.svelte';
   import TimerSheet from './components/TimerSheet.svelte';
+  import ReviewSheet from './components/ReviewSheet.svelte';
+  import { reviewDue } from './domain/review';
+  import GuideSheet from './components/GuideSheet.svelte';
   import ArtCard from './components/ArtCard.svelte';
 
   type MainTab = Exclude<Tab, 'settings'>;
@@ -53,6 +56,19 @@
   // neither covers the card's buttons nor runs out its Undo behind it.
   const revealing = $derived(ui.reveals.length > 0);
   $effect(() => (revealing ? ui.holdToast() : undefined));
+  // As a new week begins, last week's review is offered once, on Today,
+  // when nothing else is open.
+  // Plain on purpose: remembering an offer must not re-run the effect.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const offered = new Set<string>();
+  $effect(() => {
+    if (habitual.status !== 'ready' || ui.tab !== 'today' || ui.review || ui.taskId || ui.taskForm || ui.completing || ui.reveals.length) return;
+    const week = reviewDue(habitual.doc, habitual.now);
+    if (week && !offered.has(week)) {
+      offered.add(week);
+      ui.review = week;
+    }
+  });
   // Sticky list headings sit just under the tab bar, however tall it is.
   let tabsHeight = $state(0);
   $effect(() => {
@@ -159,6 +175,8 @@
     {#if ui.completing}<CompleteSheet taskId={ui.completing} />{/if}
     {#if ui.catalogOpen}<CatalogSheet />{/if}
     {#if ui.timerOpen}<TimerSheet />{/if}
+    {#if ui.review && !ui.reveals.length}<ReviewSheet week={ui.review} />{/if}
+    {#if ui.guide}<GuideSheet section={ui.guide} />{/if}
     {#if ui.badgesOpen}{#await import('./components/BadgesSheet.svelte') then { default: BadgesSheet }}<BadgesSheet />{/await}{/if}
     {#if ui.detail}<ArtCard item={ui.detail} onclose={() => (ui.detail = null)} />{/if}
     {#if ui.reveals[0] && !ui.detail}

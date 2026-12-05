@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 /** Opens the app on a fresh install and fails the test on any page error. */
-export async function openApp(page: Page): Promise<void> {
+export async function openApp(page: Page, options: { keepReview?: boolean } = {}): Promise<void> {
   page.on('pageerror', (err) => {
     throw err;
   });
@@ -13,13 +13,15 @@ export async function openApp(page: Page): Promise<void> {
     },
     { noWaitAfter: true },
   );
+  // So does the week in review, offered as a new week begins.
+  if (!options.keepReview) await page.addLocatorHandler(page.locator('#reviewDone'), (done) => done.click(), { noWaitAfter: true });
   await page.goto('/');
   await expect(page.locator('.onboarding')).toBeVisible();
 }
 
 /** Runs the first-run flow with the chosen domains (all their tasks) and goal. */
-export async function onboard(page: Page, domains: string[] = ['kitchen'], goal?: number): Promise<void> {
-  await openApp(page);
+export async function onboard(page: Page, domains: string[] = ['kitchen'], goal?: number, options: { keepReview?: boolean } = {}): Promise<void> {
+  await openApp(page, options);
   for (const d of domains) await page.click(`.choice-card[data-domain="${d}"]`);
   await page.click('#stepNext');
   await page.click('#stepNext');
