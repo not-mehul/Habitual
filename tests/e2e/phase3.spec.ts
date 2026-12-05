@@ -49,6 +49,7 @@ test('the energy filter narrows Today, and Quick Pick draws from it', async ({ p
   await onboard(page, ['kitchen', 'laundry']);
   const rows = page.locator('#view-today .task-row');
   const all = await rows.count();
+  await page.click('#filterToggle');
   await page.click('#filterLow');
   const low = await rows.count();
   expect(low).toBeLessThan(all);

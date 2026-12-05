@@ -34,9 +34,14 @@ The full product spec is [`habitual_functional_build_guide.md`](habitual_functio
 - **Streak Freezes** keep a streak through a missed day, **Vacation Days** pause it and the rust for a trip, and **weekly boosts** give one completion 1.75× XP. Freezes and Vacation Days are earned at streak milestones; boosts refill every Monday and grow with rank. A token earned at its cap becomes XP instead.
 - **Boss Projects.** About once a month, a neglected Hard chore becomes the week's Boss: beat it inside 168 hours for 2.5× XP, chip at its HP with its checklist, or spend a Re-Roll Token to draw another. Let it run out and nothing is lost but the hunt streak.
 - **138 achievements** in twelve categories and five rarities, from Day One to a thousand-day flame, with fourteen hidden feats to stumble on. Many unlock a Title to wear, and the rarer ones a Re-Roll Token.
+- **Every badge and rank is its own piece of art.** Medals are struck in bronze, silver, gold, platinum and an aurora-lit mythic, each with its own engraving; rank emblems grow from a bronze seal to a radiant sun across the five eras. Those still to win wait in dim metal with a ring showing how close you are, and a new rank or rare badge is revealed in its own card the moment it's won.
 - **Skill rust, softly.** A skill left alone past its freshness window turns Rusty. Nothing earned is lost; any task in it polishes it again.
 - **Same-day Undo** reverses a completion exactly, and nothing can be logged for a day gone by.
 - **Days settle themselves.** Open the app after a week away and each missed day is worked out in order: streak, freezes, rust and all.
+
+### On the home screen
+
+- **Two widgets.** *Today* shows the XP goal, the streak and what's due next; *Rank & badges* shows your rank's emblem, the way to the next level and the badge you're nearest to. Both follow Dusk and Dawn with the phone.
 
 ### See the pattern
 

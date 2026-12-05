@@ -9,6 +9,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Backups to the folder the person picks (src/state/backup.svelte.ts).
         registerPlugin(FolderSyncPlugin.class);
+        // The home-screen widgets (src/platform/widget.ts).
+        registerPlugin(HabitualWidgetPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

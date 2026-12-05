@@ -5,6 +5,14 @@ export async function openApp(page: Page): Promise<void> {
   page.on('pageerror', (err) => {
     throw err;
   });
+  // A new rank or a rare badge is revealed in its own card; tests that aren't about it move on.
+  await page.addLocatorHandler(
+    page.locator('#revealNext'),
+    async (next) => {
+      while (await next.isVisible()) await next.click();
+    },
+    { noWaitAfter: true },
+  );
   await page.goto('/');
   await expect(page.locator('.onboarding')).toBeVisible();
 }

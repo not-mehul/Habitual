@@ -8,10 +8,11 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { parseLink } from './links';
 
-export async function listenForLinks(open: () => void): Promise<void> {
+export async function listenForLinks(open: (action: string) => void): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   const handle = (url: string | undefined) => {
-    if (url && parseLink(url, 'habitual')) open();
+    const link = url ? parseLink(url, 'habitual') : null;
+    if (link) open(link.action);
   };
   await App.addListener('appUrlOpen', ({ url }) => handle(url));
   handle((await App.getLaunchUrl())?.url);

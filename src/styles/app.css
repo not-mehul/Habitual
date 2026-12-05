@@ -240,6 +240,14 @@ ol {
   gap: 2px;
   padding: var(--space-3) 0;
 }
+.done-sum {
+  margin-left: auto;
+  color: var(--accent-amber);
+  letter-spacing: 0.05em;
+}
+.done-sum + .icon {
+  margin-left: var(--space-3) !important;
+}
 .done-xp {
   font-family: var(--font-mono);
   font-size: 0.875rem;
@@ -251,15 +259,44 @@ ol {
 .day-panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
+  gap: var(--space-4);
+}
+.day-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.goal-ring {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+.goal-ring circle {
+  fill: none;
+  stroke-width: 10;
+}
+.goal-ring-track {
+  stroke: var(--chart-track);
+}
+.goal-ring-fill {
+  stroke: var(--accent-amber);
+  stroke-linecap: round;
+  transition: stroke-dasharray var(--spring-spatial-slow-dur) var(--spring-spatial-slow);
+}
+.goal-ring.is-met .goal-ring-fill {
+  stroke: var(--accent-bright);
 }
 .day-goal {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 .day-xp {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
   color: var(--text-heading);
@@ -270,24 +307,27 @@ ol {
   color: var(--text-dim);
 }
 .day-stats {
-  display: grid;
-  /* Three across, wrapping when large text needs the room. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
-  gap: var(--space-3);
-}
-.day-stats > div {
   display: flex;
-  flex-direction: column-reverse;
-  gap: var(--space-1);
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 .day-stats dd {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--corner-full);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
   color: var(--text-heading);
 }
 .day-stats .icon {
   color: var(--accent-amber);
+}
+.day-stat-unit {
+  color: var(--text-dim);
 }
 .day-level {
   display: flex;
@@ -421,10 +461,13 @@ ol {
 
 .profile-hero {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-4) var(--space-5);
 }
 .profile-hero-text {
+  flex: 1 1 9rem;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -461,46 +504,6 @@ ol {
   flex-direction: column;
   gap: var(--space-4);
 }
-.rank-ladder {
-  padding: var(--space-2) var(--space-4);
-}
-.rank-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 52px;
-  border-bottom: 1px solid var(--border-faint);
-  color: var(--text-dim);
-}
-.rank-row:last-child {
-  border-bottom: 0;
-}
-.rank-numeral {
-  width: 3.5em;
-  flex-shrink: 0;
-}
-.rank-text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-2) 0;
-}
-.rank-title {
-  font-family: var(--font-serif);
-  font-size: 1rem;
-}
-.rank-row.is-reached .rank-title {
-  color: var(--text-heading);
-}
-.rank-row.is-reached .icon {
-  color: var(--accent-sage);
-}
-.rank-row.is-current .rank-title {
-  font-style: italic;
-  color: var(--accent-amber);
-}
-
 /* ─── Controls ───────────────────────────────────────────────── */
 
 .stepper {
@@ -983,8 +986,20 @@ span.meter-fill {
   align-items: center;
   gap: var(--space-3);
 }
-.energy-row .btn {
+.energy-row .btn:last-child {
   margin-left: auto;
+}
+.filter-count {
+  margin-left: var(--space-2);
+}
+.energy-options {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-faint);
+  border-radius: var(--corner-lg);
 }
 .btn .icon {
   margin-right: var(--space-2);
@@ -1181,62 +1196,98 @@ span.meter-fill {
 .badge-cats {
   margin: var(--space-3) 0 var(--space-4);
 }
-.badge-list {
+.badge-open {
+  align-self: stretch;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}
+.badge-panel {
   display: flex;
   flex-direction: column;
-}
-.badge-row {
-  display: flex;
   gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--border-faint);
 }
-.badge-row:last-child {
-  border-bottom: 0;
+
+/* Medals on a shelf: art, name, and how far along. */
+.medal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.5rem), 1fr));
+  gap: var(--space-3) var(--space-2);
+  margin-bottom: var(--space-4);
 }
-.badge-medal {
-  display: inline-flex;
+.medal-grid.is-shelf {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.5rem), 1fr));
+  margin-bottom: 0;
+}
+.medal,
+.rank-cell {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--corner-full);
-  border: 1px solid var(--border-soft);
-  color: var(--text-faint);
+  gap: var(--space-1);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--corner-md);
+  text-align: center;
 }
-.badge-row.is-unlocked .badge-medal {
-  color: var(--accent-amber);
-  border-color: rgba(var(--accent-amber-rgb), 0.5);
-  background: rgba(var(--accent-amber-rgb), 0.12);
+.medal-title {
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  color: var(--text-heading);
+  overflow-wrap: anywhere;
 }
-.badge-row.is-unlocked .badge-medal.rarity-mythic,
-.badge-row.is-unlocked .badge-medal.rarity-platinum {
-  box-shadow: 0 0 24px rgba(var(--accent-bright-rgb), 0.3);
+.medal-state {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-dim);
 }
-.badge-text {
+.medal.is-won .medal-state {
+  color: var(--accent-sage);
+}
+
+/* The ranks, side by side, the current one lit. */
+.rank-strip {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: var(--space-2) var(--space-1) var(--space-3);
+  margin: 0 calc(-1 * var(--space-1)) var(--space-4);
+}
+.rank-strip li {
+  flex: 0 0 6.5rem;
+  scroll-snap-align: center;
+}
+.rank-strip li.is-current .rank-cell {
+  background: rgba(var(--accent-amber-rgb), 0.1);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-amber-rgb), 0.45);
+}
+.next-rank {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  margin-bottom: var(--space-2);
+  text-align: left;
+}
+.next-rank-text {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
 }
-.badge-title {
+.next-rank-title {
   font-family: var(--font-serif);
   font-size: 1.0625rem;
   color: var(--text-heading);
 }
-.badge-row:not(.is-unlocked) .badge-title {
-  color: var(--text-body);
-}
-.badge-desc {
-  font-size: 0.875rem;
-  color: var(--text-dim);
-}
-.badge-open {
-  width: 100%;
-  text-align: left;
-  padding: var(--space-3) var(--space-4);
+.profile-emblem {
+  flex-shrink: 0;
+  border-radius: var(--corner-full);
+  filter: drop-shadow(0 8px 24px rgba(var(--accent-amber-rgb), 0.25));
 }
 .notify-note {
   padding: var(--space-3) 0;
@@ -1320,4 +1371,118 @@ span.meter-fill {
 }
 .preview-table td {
   color: var(--text-heading);
+}
+
+/* ─── Artwork: medals and rank emblems (src/art) ───────────────── */
+
+.art-piece {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.art.is-locked {
+  filter: saturate(0.3) brightness(0.62);
+}
+.art-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+.art-ring circle {
+  fill: none;
+  stroke-width: 4;
+}
+.art-ring-track {
+  stroke: var(--chart-track);
+}
+.art-ring-fill {
+  stroke: var(--accent-amber);
+  stroke-linecap: round;
+}
+.art-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+.art-card .meter {
+  align-self: stretch;
+}
+.art-card .btn-row {
+  align-self: stretch;
+}
+.art-card-stage {
+  padding: var(--space-2) 0;
+}
+.art-card-text {
+  max-width: 32ch;
+}
+.art-card-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.art-card-rewards li {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid rgba(var(--accent-amber-rgb), 0.4);
+  border-radius: var(--corner-full);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--accent-amber);
+}
+.art-card.is-reveal .art-card-stage {
+  animation: art-strike var(--dur-celebrate) var(--spring-spatial-slow) both;
+}
+.art-card.is-reveal .art-card-stage .art {
+  filter: drop-shadow(0 0 28px rgba(var(--accent-bright-rgb), 0.45));
+}
+@keyframes art-strike {
+  from {
+    transform: scale(0.4) rotate(-25deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art-card.is-reveal .art-card-stage {
+    animation: none;
+  }
+}
+
+/* The metals each piece is struck in, from the theme's tokens. Every
+   piece carries data-theme="dark", so these resolve to Dusk values
+   in either theme: a medal looks the same on any table. */
+
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  --art-deep: var(--on-accent);
+  --art-bronze-hi: var(--scale-3);
+  --art-bronze-mid: var(--scale-4);
+  --art-bronze-lo: color-mix(in oklab, var(--scale-4) 55%, var(--on-accent));
+  --art-silver-hi: var(--text-strong);
+  --art-silver-mid: var(--text-dim);
+  --art-silver-lo: var(--text-faint);
+  --art-gold-hi: var(--accent-bright-hover);
+  --art-gold-mid: var(--accent-bright);
+  --art-gold-lo: var(--accent-amber);
+  --art-plat-hi: var(--text-heading);
+  --art-plat-mid: var(--accent-sage);
+  --art-plat-lo: color-mix(in oklab, var(--accent-sage) 55%, var(--on-accent));
+  --art-myth-hi: var(--accent-bright);
+  --art-myth-mid: var(--scale-5);
+  --art-myth-lo: var(--accent-sage);
+  --art-stone-hi: var(--text-faint);
+  --art-stone-mid: var(--border);
+  --art-stone-lo: var(--bg-grad-top);
 }

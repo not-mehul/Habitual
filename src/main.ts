@@ -12,9 +12,10 @@ import { announce } from './lib/announce';
 import { listenForLinks } from './platform/incoming';
 import { notifyBossSpawned, syncNotifications } from './platform/notifications';
 import { applyTheme } from './platform/theme';
+import { refreshWidgets } from './platform/widget';
 import { habitual } from './state/habitual.svelte';
 import { backup } from './state/backup.svelte';
-import { ui } from './state/ui.svelte';
+import { ui, type ArtRef } from './state/ui.svelte';
 import './styles/app.css';
 
 async function start(): Promise<void> {
@@ -37,12 +38,22 @@ async function start(): Promise<void> {
     syncing = setTimeout(() => void syncNotifications(habitual.doc), 800);
   };
   habitual.onSaved(sync);
+  // The home-screen widgets follow every change too.
+  habitual.onSaved((doc) => void refreshWidgets(doc, new Date()));
+  // A new rank, and every badge rarer than Bronze, is struck in its own card.
+  habitual.onAnyEvents((events) => {
+    const won = events.flatMap((e): ArtRef[] =>
+      e.type === 'rankUp' ? [{ kind: 'rank', index: e.rank.index }] : e.type === 'achievement' && e.achievement.tier !== 'BRONZE' ? [{ kind: 'badge', id: e.achievement.id }] : [],
+    );
+    if (won.length) ui.reveals = [...ui.reveals, ...won];
+  });
   habitual.onEvents((events) => {
     const spawned = events.find((e) => e.type === 'bossSpawned');
     if (spawned && habitual.settings.notificationToggles.bossAlerts) void notifyBossSpawned(habitual.task(spawned.taskId)?.title ?? '');
   });
   await habitual.start();
   sync();
+  void refreshWidgets(habitual.doc, new Date());
   // Back up on the chosen schedule: when the app opens and whenever it comes back.
   void backup.ifDue();
 
@@ -55,12 +66,15 @@ async function start(): Promise<void> {
   void CapacitorApp.addListener('resume', () => {
     void habitual.tick().then(() => backup.ifDue());
     sync();
+    void refreshWidgets(habitual.doc, new Date());
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void habitual.tick();
   });
-  // habitual:// links from the other apps (style.md §14.1): only `open`, for now.
-  void listenForLinks(() => ui.go('today'));
+  // habitual:// links from the other apps (style.md §14.1): only `open`, for
+  // now. The Rank & badges widget opens habitual://profile, which only this
+  // app's own widget sends; any other app's link opens Today.
+  void listenForLinks((action) => ui.go(action === 'profile' ? 'profile' : 'today'));
 }
 
 void start();

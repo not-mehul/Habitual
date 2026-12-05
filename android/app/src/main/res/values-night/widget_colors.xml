@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets in Dusk colours (the dusk-dawn tokens). -->
+<resources>
+    <color name="widget_bg">#14110E</color>
+    <color name="widget_border">#44403C</color>
+    <color name="widget_heading">#F5ECD9</color>
+    <color name="widget_dim">#A8A29E</color>
+    <color name="widget_accent">#FCD34D</color>
+    <color name="widget_track">#2C2723</color>
+    <color name="widget_fill">#D4A574</color>
+</resources>
