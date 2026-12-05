@@ -99,6 +99,8 @@ Two dusk-dawn voices stay, in few places: the italic serif hint (`t-hint`), for 
 
 **Today**, top to bottom: a greeting and the date (the tagline only until the first task is done); the goal ring with the XP inside, the streak, freezes and boosts as one labelled strip, and the level; notices; the Boss Project, marked by a thin red edge, its title opening it and the timer its one button; the Filter and Quick pick chips; Overdue (only when something is, quiet, with a red count); To do today; Any time (folded while anything is due, unless opened); the week ahead (folded); Done today.
 
+**Task rows** carry one line under the title: the skill's icon (its name is there for screen readers and as a tooltip; left out on Tasks, which is grouped by skill), a pill only for Hard work, and when the task is due or how it repeats. **Tasks** has a search over titles and notes, and its skill headings stay under the tab bar while their lists scroll (`SectionHead sticky`, backed edge to edge once stuck, as the tab bar is). Ticking a task off gives a light haptic tick on the phone, a fuller one when the moment is celebrated (`platform/haptics.ts`, `@capacitor/haptics`).
+
 **Styles** live in `src/styles/`, one file per area, imported in order by `app.css`. A rule used by two areas goes in `base.css`.
 
 **Before and after UI work**, run `npm run test:visual`. A change you meant shows as failing screenshots: look at them in `test-results/`, then record them with `npm run test:visual:update`.

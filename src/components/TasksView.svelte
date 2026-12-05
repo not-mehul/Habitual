@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Every task, grouped by skill, with a filter, the catalog, and the
-  // archive of finished one-offs and retired chores.
+  // Every task, grouped by skill under headings that stay in view, with a
+  // search, a filter, the catalog, and the archive of finished one-offs and
+  // retired chores.
   import { isDue } from '../domain/schedule';
   import { skillIcon } from '../domain/icons';
   import type { Task } from '../domain/types';
@@ -15,6 +16,9 @@
   type Filter = 'all' | 'due' | 'boosted' | 'hard';
   let filter = $state<Filter>('all');
   let showArchived = $state(false);
+  let query = $state('');
+  const words = $derived(query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean));
+  const found = (task: Task) => words.every((w) => task.title.toLocaleLowerCase().includes(w) || task.notes.toLocaleLowerCase().includes(w));
   const FILTERS: { id: Filter; key: 'filter.all' | 'filter.due' | 'filter.boosted' | 'filter.hard' }[] = [
     { id: 'all', key: 'filter.all' },
     { id: 'due', key: 'filter.due' },
@@ -32,7 +36,7 @@
     habitual.skills
       .map((skill) => ({
         skill,
-        tasks: habitual.tasks.filter((t) => t.skillId === skill.id && keep(t)).sort((a, b) => a.title.localeCompare(b.title)),
+        tasks: habitual.tasks.filter((t) => t.skillId === skill.id && keep(t) && found(t)).sort((a, b) => a.title.localeCompare(b.title)),
       }))
       .filter((g) => g.tasks.length),
   );
@@ -48,6 +52,11 @@
   {#if habitual.tasks.length === 0}
     <EmptyState icon="list" title={t('today.emptyTitle')} text={t('today.emptyText')} action={t('catalog.open')} onaction={() => (ui.catalogOpen = true)} />
   {:else}
+    <label class="search-field">
+      <Icon name="search" />
+      <span class="visually-hidden">{t('tasks.search')}</span>
+      <input class="input" type="search" id="taskSearch" bind:value={query} placeholder={t('tasks.search')} enterkeyhint="search" autocomplete="off" />
+    </label>
     <div class="chip-row filter-row" role="group" aria-label={t('filter.label')}>
       {#each FILTERS as f (f.id)}
         <button type="button" class="chip" aria-pressed={filter === f.id} onclick={() => (filter = f.id)}>{t(f.key)}</button>
@@ -55,13 +64,22 @@
     </div>
 
     {#each groups as group (group.skill.id)}
-      <SectionHead icon={skillIcon(group.skill.icon)} title={group.skill.name} />
+      <SectionHead icon={skillIcon(group.skill.icon)} title={group.skill.name} count={group.tasks.length} sticky />
       <ul class="panel task-list">
-        {#each group.tasks as task (task.id)}<TaskRow {task} showDue={filter === 'due'} />{/each}
+        {#each group.tasks as task (task.id)}<TaskRow {task} showDue={filter === 'due'} showSkill={false} />{/each}
       </ul>
     {:else}
-      <p class="empty-match">{t('tasks.noMatch')}</p>
-      <p class="empty-match"><button type="button" class="btn btn-muted" onclick={() => (filter = 'all')}>{t('filter.clear')}</button></p>
+      <p class="empty-match">{words.length ? t('tasks.noSearchMatch') : t('tasks.noMatch')}</p>
+      <p class="empty-match">
+        <button
+          type="button"
+          class="btn btn-muted"
+          onclick={() => {
+            filter = 'all';
+            query = '';
+          }}>{t('filter.clear')}</button
+        >
+      </p>
     {/each}
   {/if}
 
