@@ -93,17 +93,22 @@
     </div>
   {/if}
 
-  <div class="btn-row step-footer">
+  <p class="t-hint onboard-foot"><em>{t('about.privateTerm')}</em> {t('about.private')}</p>
+
+  <!-- The way forward stays in reach however long the list: dusk-dawn's docked action bar. -->
+  <div class="action-bar onboard-bar">
     {#if step === 0}
       <button type="button" class="btn btn-muted" id="startEmpty" onclick={() => ((domains = []), (selected = new Set()), (step = 2))}>{t('onboard.skip')}</button>
     {:else}
       <button type="button" class="btn btn-muted" onclick={() => (step -= 1)}>{t('action.back')}</button>
     {/if}
+    <span class="action-bar-summary t-data-small" aria-live="polite">
+      {#if step === 0}{t('onboard.areas', { count: domains.length })}{:else if step === 1}{t('onboard.picked', { count: selected.size })}{/if}
+    </span>
     {#if step < 2}
       <button type="button" class="btn btn-primary" id="stepNext" disabled={step === 0 && domains.length === 0} onclick={() => (step += 1)}>{t('action.next')}</button>
     {:else}
       <button type="button" class="btn btn-primary" id="beginButton" onclick={begin}>{selected.size ? t('onboard.begin', { count: selected.size }) : t('onboard.beginEmpty')}</button>
     {/if}
   </div>
-  <p class="t-hint onboard-foot"><em>{t('about.privateTerm')}</em> {t('about.private')}</p>
 </section>

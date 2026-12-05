@@ -1,5 +1,6 @@
 <script lang="ts">
   // A skill's detail: level, mastery, prestige, freshness, and its tasks.
+  // Edit in the header, New task at the foot, Archive a quiet line at the end.
   import { freshnessLeft } from '../domain/engine';
   import { skillIcon } from '../domain/icons';
   import { masteryTier, nextMasteryTier, prestigeStars, skillProgress } from '../domain/progression';
@@ -39,6 +40,18 @@
 
 {#if skill}
   <Sheet title={skill.name} onclose={close}>
+    {#snippet actions()}
+      <button type="button" class="btn-icon" id="editSkill" aria-label={t('action.edit')} title={t('action.edit')} onclick={() => (ui.skillForm = { mode: 'edit', skillId: skill.id })}>
+        <Icon name="pencil" size={20} />
+      </button>
+    {/snippet}
+    {#snippet footer()}
+      {#if skill.isArchived}
+        <button type="button" class="btn btn-primary" onclick={() => void archive(false)}><Icon name="history" />{t('action.restore')}</button>
+      {:else}
+        <button type="button" class="btn btn-primary" id="newTaskInSkill" onclick={() => (ui.taskForm = { mode: 'create', skillId: skill.id })}><Icon name="plus" />{t('task.new')}</button>
+      {/if}
+    {/snippet}
     <div class="skill-hero">
       <span class="skill-icon is-large" aria-hidden="true"><Icon name={skillIcon(skill.icon)} size={28} /></span>
       <div>
@@ -74,14 +87,8 @@
       <p class="empty-match">{t('skill.noTasks')}</p>
     {/if}
 
-    <div class="icon-actions">
-      <button type="button" onclick={() => (ui.taskForm = { mode: 'create', skillId: skill.id })}><Icon name="plus" size={20} /><span class="icon-action-word">{t('task.new')}</span></button>
-      <button type="button" onclick={() => (ui.skillForm = { mode: 'edit', skillId: skill.id })}><Icon name="pencil" size={20} /><span class="icon-action-word">{t('action.edit')}</span></button>
-      {#if skill.isArchived}
-        <button type="button" onclick={() => void archive(false)}><Icon name="history" size={20} /><span class="icon-action-word">{t('action.restore')}</span></button>
-      {:else}
-        <button type="button" class="is-danger" onclick={() => void archive(true)}><Icon name="archive" size={20} /><span class="icon-action-word">{t('action.archive')}</span></button>
-      {/if}
-    </div>
+    {#if !skill.isArchived}
+      <button type="button" class="text-action is-danger" id="archiveSkill" onclick={() => void archive(true)}><Icon name="archive" size={16} />{t('skill.archiveLine')}</button>
+    {/if}
   </Sheet>
 {/if}

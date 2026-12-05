@@ -56,8 +56,26 @@
 {/snippet}
 
 <Sheet title={editing ? t('task.edit') : t('task.new')} onclose={close}>
+  {#snippet footer()}
+    {#if editing}
+      <button type="button" class="btn btn-muted" onclick={close}>{t('action.cancel')}</button>
+      <button type="submit" form="taskEditForm" class="btn btn-primary" id="saveTask" disabled={!draft.valid}>{t('task.save')}</button>
+    {:else}
+      {#if step === 0}
+        <button type="button" class="btn btn-muted" onclick={close}>{t('action.cancel')}</button>
+      {:else}
+        <button type="button" class="btn btn-muted" onclick={() => (step -= 1)}>{t('action.back')}</button>
+      {/if}
+      {#if step < STEPS.length - 1}
+        <button type="button" class="btn btn-primary" id="stepNext" disabled={!draft.stepValid(STEPS[step]!)} onclick={() => (step += 1)}>{t('action.next')}</button>
+      {:else}
+        <button type="button" class="btn btn-primary" id="saveTask" disabled={!draft.valid} onclick={() => void save()}>{t('task.save')}</button>
+      {/if}
+    {/if}
+  {/snippet}
   {#if editing}
     <form
+      id="taskEditForm"
       class="task-form"
       onsubmit={(e) => {
         e.preventDefault();
@@ -70,10 +88,6 @@
           {@render stepBody(s)}
         </section>
       {/each}
-      <div class="btn-row">
-        <button type="button" class="btn btn-muted" onclick={close}>{t('action.cancel')}</button>
-        <button type="submit" class="btn btn-primary" id="saveTask" disabled={!draft.valid}>{t('task.save')}</button>
-      </div>
     </form>
   {:else}
     <div class="step-rail" aria-hidden="true">
@@ -83,17 +97,5 @@
     </div>
     <h3 class="t-sheet-question" id="stepQuestion">{t(STEP_TITLE[STEPS[step]!])}</h3>
     {@render stepBody(STEPS[step]!)}
-    <div class="btn-row step-footer">
-      {#if step === 0}
-        <button type="button" class="btn btn-muted" onclick={close}>{t('action.cancel')}</button>
-      {:else}
-        <button type="button" class="btn btn-muted" onclick={() => (step -= 1)}>{t('action.back')}</button>
-      {/if}
-      {#if step < STEPS.length - 1}
-        <button type="button" class="btn btn-primary" id="stepNext" disabled={!draft.stepValid(STEPS[step]!)} onclick={() => (step += 1)}>{t('action.next')}</button>
-      {:else}
-        <button type="button" class="btn btn-primary" id="saveTask" disabled={!draft.valid} onclick={() => void save()}>{t('task.save')}</button>
-      {/if}
-    </div>
   {/if}
 </Sheet>

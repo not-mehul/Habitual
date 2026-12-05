@@ -230,3 +230,19 @@
   border-color: var(--accent-bright);
   color: var(--on-accent);
 }
+
+/* An inline action inside a field: a word in amber, not another button. */
+.link-action {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0;
+  color: var(--accent-amber);
+  font-size: 0.875rem;
+}
+.link-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

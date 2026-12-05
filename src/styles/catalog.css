@@ -63,7 +63,7 @@
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 .onboard-foot {
-  margin-top: var(--space-6);
+  margin-top: var(--space-5);
 }
 
 .settings .t-section-label {

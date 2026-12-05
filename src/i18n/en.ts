@@ -85,6 +85,8 @@ export default {
   'task.restored': '{title} restored.',
   'task.complete': 'Mark {title} done',
   'task.markDone': 'Mark done',
+  'task.archiveLine': 'Archive this task',
+  'skill.archiveLine': 'Archive this skill',
   'task.skill': 'Skill',
   'task.effort': 'Effort',
   'task.schedule': 'Schedule',
@@ -336,6 +338,8 @@ export default {
   'onboard.goalExact': 'Or exactly',
   'onboard.goalHint': 'Meet it to grow your streak. You can change it later; changes start the next day.',
   'onboard.skip': 'Start empty',
+  'onboard.areas': { one: '1 area', other: '{count} areas' },
+  'onboard.picked': { one: '1 task', other: '{count} tasks' },
   'onboard.begin': { one: 'Begin with 1 task', other: 'Begin with {count} tasks' },
   'onboard.beginEmpty': 'Begin',
 
