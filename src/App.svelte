@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { IconTabs, Toast, konami, markStuck, play, secretTaps } from 'dusk-dawn';
+  import { IconTabs, LoadingIndicator, Toast, konami, markStuck, play, secretTaps } from 'dusk-dawn';
   import { longDate, t, type MessageKey } from './i18n';
   import { applyTheme } from './platform/theme';
   import { habitual } from './state/habitual.svelte';
@@ -140,7 +140,11 @@
       {:else if ui.tab === 'skills'}
         <SkillsView />
       {:else if ui.tab === 'insights'}
-        {#await import('./components/InsightsView.svelte') then { default: InsightsView }}<InsightsView />{/await}
+        {#await import('./components/InsightsView.svelte')}
+          <div class="view-loading"><LoadingIndicator label={t('status.loadingInsights')} /></div>
+        {:then { default: InsightsView }}
+          <InsightsView />
+        {/await}
       {:else if ui.tab === 'profile'}
         <ProfileView />
       {:else}
