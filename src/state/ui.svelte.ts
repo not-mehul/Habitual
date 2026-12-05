@@ -83,6 +83,24 @@ class UiState {
     this.resumeToast();
   }
 
+  private toastHolds = 0;
+  /**
+   * Keeps the toast (and its Undo) from timing out while something covers
+   * it, such as a medal's reveal card; its full time starts again once the
+   * last hold is released.
+   */
+  holdToast(): () => void {
+    this.toastHolds += 1;
+    this.pauseToast();
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.toastHolds -= 1;
+      this.resumeToast();
+    };
+  }
+
   /** Holds the toast on screen while it is touched or hovered. */
   pauseToast(): void {
     clearTimeout(this.toastTimer);
@@ -91,7 +109,7 @@ class UiState {
   resumeToast(): void {
     clearTimeout(this.toastTimer);
     const toast = this.toast;
-    if (!toast) return;
+    if (!toast || this.toastHolds > 0) return;
     this.toastTimer = setTimeout(() => this.dismissToast(toast.key), toast.action ? TOAST_ACTION_MS : TOAST_MS);
   }
 
