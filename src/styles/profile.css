@@ -47,6 +47,8 @@
 }
 .stat-grid.is-compact .stat-tile {
   padding: var(--space-3) var(--space-2);
+  /* Numbers in a row line up, even when one label runs to two lines. */
+  justify-content: flex-start;
 }
 .stat-grid.is-compact dd {
   margin: 0;

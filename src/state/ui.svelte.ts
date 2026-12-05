@@ -1,6 +1,8 @@
 // Navigation and transient UI state shared between components.
 
+import type { IsoWeek } from '../domain/dates';
 import { NO_FILTER, type EnergyFilter } from '../domain/filters';
+import type { GuideSection } from '../lib/guide';
 
 export type Tab = 'today' | 'tasks' | 'skills' | 'insights' | 'profile' | 'settings';
 export type ToastKind = 'success' | 'error' | 'info' | 'celebrate';
@@ -61,6 +63,10 @@ class UiState {
   /** Today's Energy Filter, kept while moving between tabs. */
   energy = $state.raw<EnergyFilter>(NO_FILTER);
   catalogOpen = $state(false);
+  /** The week shown in review, if open. */
+  review = $state<IsoWeek | null>(null);
+  /** The guide to how Habitual works, open at a section. */
+  guide = $state<GuideSection | null>(null);
   /** Quick Pick is open on Today. */
   picking = $state(false);
   badgesOpen = $state(false);

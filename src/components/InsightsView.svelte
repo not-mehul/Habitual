@@ -20,6 +20,7 @@
   import BarList from './BarList.svelte';
   import type { ScheduleMode } from '../domain/types';
   import SectionHead from './ui/SectionHead.svelte';
+  import { lastWeek } from '../domain/review';
 
   const MODE_KEY: Record<ScheduleMode, MessageKey> = { FIXED: 'mode.fixed', ROLLING: 'mode.rolling', REPEATABLE_ANYTIME: 'mode.anytime', ONE_OFF: 'mode.oneOff' };
   const a = $derived(analytics(habitual.doc, habitual.now, { tier: tierLabel, mode: (m) => t(MODE_KEY[m]) }));
@@ -65,6 +66,7 @@
   const activeDays = $derived(new Set(habitual.doc.completions.filter((r) => !r.isUndone).map((r) => r.localDate)).size);
   const thin = $derived(activeDays < WEEK);
   const timed = $derived(a.time.timerHoursAll > 0 || a.speed.bonuses > 0 || a.time.perSkill.length > 0);
+  const reviewWeek = $derived(lastWeek(habitual.doc, habitual.now));
   const hasRecords = $derived(Object.values(a.records).some(Boolean));
 </script>
 
@@ -85,6 +87,14 @@
           <span class="notice-detail">{t('insights.thinDetail', { count: activeDays, week: WEEK })}</span>
         </span>
       </div>
+    {/if}
+
+    {#if reviewWeek}
+      <button type="button" class="panel plan-row dd-pressable" id="openReview" onclick={() => (ui.review = reviewWeek)}>
+        <span class="settings-row-icon"><Icon name="calendar" /></span>
+        <span class="settings-row-text"><span class="settings-row-title">{t('review.open')}</span><span class="settings-row-hint">{t('review.openHint')}</span></span>
+        <Icon name="chevronRight" class="settings-row-chevron" />
+      </button>
     {/if}
 
     <!-- The year at a glance -->

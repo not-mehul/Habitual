@@ -125,6 +125,11 @@
     <span class="settings-row-text"><span class="settings-row-title">{t('plan.title')}</span><span class="settings-row-hint">{planLine}</span></span>
     <Icon name="chevronRight" class="settings-row-chevron" />
   </button>
+  <button type="button" class="panel plan-row dd-pressable" id="openGuide" onclick={() => (ui.guide = 'xp')}>
+    <span class="settings-row-icon"><Icon name="lightbulb" /></span>
+    <span class="settings-row-text"><span class="settings-row-title">{t('guide.open')}</span><span class="settings-row-hint">{t('guide.openHint')}</span></span>
+    <Icon name="chevronRight" class="settings-row-chevron" />
+  </button>
 
   <SectionHead title={t('badges.title')} count="{won} / {ACHIEVEMENTS.length}" />
   <div class="panel badge-panel">

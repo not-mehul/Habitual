@@ -17,6 +17,7 @@
   import Icon from './ui/Icon.svelte';
   import TaskRow from './TaskRow.svelte';
   import BossPanel from './BossPanel.svelte';
+  import TipNotice from './TipNotice.svelte';
   import QuickPick from './QuickPick.svelte';
   import { Select } from 'dusk-dawn';
   import { isFiltering, matchesFilter, NO_FILTER, type EnergyFilter } from '../domain/filters';
@@ -136,6 +137,7 @@
     </button>
   {/if}
 
+  <TipNotice />
   <BossPanel />
 
   {#if habitual.tasks.length > 0}

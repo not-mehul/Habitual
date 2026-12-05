@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // Every main screen, in Dusk and Dawn, on a fixed day with a fixed draw:
-// the first run, Today fresh, with work done and a week later with a Boss,
-// a task, the forms, Tasks, Skills, Insights, Profile, the badge cabinet,
+// the first run, Today fresh, with work done and a week later with its
+// review and a Boss,
+// a task, the forms, Tasks, Skills, Insights, Profile, the guide, the badge cabinet,
 // a medal's card and Settings.
 
 const HIDE = 'tests/visual/hide.css';
@@ -71,8 +72,12 @@ for (const scheme of ['dark', 'light'] as const) {
   test(`a week later, ${scheme}`, async ({ page }) => {
     await start(page, scheme);
     await onboard(page);
+    await doSome(page);
     await page.clock.fastForward(7 * 24 * 3600_000);
     await page.reload();
+    await expect(page.locator('#reviewDone')).toBeVisible();
+    await snap(page, name('review'));
+    await page.click('#reviewDone');
     await expect(page.locator('#bossPanel')).toBeVisible();
     await snap(page, name('today-boss'));
   });
@@ -95,6 +100,9 @@ for (const scheme of ['dark', 'light'] as const) {
     await snap(page, name('profile'));
     await page.evaluate(() => window.scrollTo(0, 900));
     await snap(page, name('profile-lower'));
+    await page.click('#openGuide');
+    await snap(page, name('guide'));
+    await page.keyboard.press('Escape');
     await page.click('#openBadges');
     await snap(page, name('badges'));
     await page.locator('[data-badge="stk_7"] button').click();

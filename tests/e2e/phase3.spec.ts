@@ -70,7 +70,7 @@ test('a Boss Project spawns in a new week, and falls at 2.5×', async ({ page })
   await expect(page.locator('#bossPanel')).toContainText('2.5× XP');
   const title = (await page.locator('#bossTitle').textContent())!.trim();
   await page.click('#bossOpen');
-  await expect(page.locator('.notice', { hasText: 'Boss Project' })).toBeVisible();
+  await expect(page.getByRole('dialog').locator('.notice', { hasText: 'Boss Project' })).toBeVisible();
   await page.click('#completeTask');
   if (await page.locator('#confirmComplete').isVisible()) await page.click('#confirmComplete');
   await expect(toast(page)).toContainText(`Boss Project defeated: ${title}`);
