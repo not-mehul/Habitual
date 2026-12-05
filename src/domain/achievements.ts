@@ -10,19 +10,20 @@ import type { Facts } from './facts';
 
 export type Rarity = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'MYTHIC';
 
+// `short` labels the cabinet's category chips; `name` is the full title.
 export const CATEGORIES = [
-  { key: 'streak', name: 'Consistency & Streak Legends' },
-  { key: 'volume', name: 'Lifetime Volume & Effort Mastery' },
-  { key: 'boss', name: 'Boss Project Slayer & Conquest' },
-  { key: 'speed', name: 'Beat the Clock & Speed Mastery' },
-  { key: 'timer', name: 'Deep Work & Endurance Timing' },
-  { key: 'skill', name: 'Skill Mastery, Breadth & Polymathy' },
-  { key: 'rust', name: 'Rust Resistance & Phoenix Recoveries' },
-  { key: 'schedule', name: 'Scheduling & Structure Architects' },
-  { key: 'economy', name: 'Boost Tactician & Economy Mastery' },
-  { key: 'rhythm', name: 'Rhythm, Energy Resilience & Comebacks' },
-  { key: 'calendar', name: 'Calendar & Life-Journey Anniversaries' },
-  { key: 'hidden', name: 'Hidden Feats' },
+  { key: 'streak', name: 'Consistency & Streak Legends', short: 'Streaks' },
+  { key: 'volume', name: 'Lifetime Volume & Effort Mastery', short: 'Volume' },
+  { key: 'boss', name: 'Boss Project Slayer & Conquest', short: 'Bosses' },
+  { key: 'speed', name: 'Beat the Clock & Speed Mastery', short: 'Speed' },
+  { key: 'timer', name: 'Deep Work & Endurance Timing', short: 'Deep work' },
+  { key: 'skill', name: 'Skill Mastery, Breadth & Polymathy', short: 'Skills' },
+  { key: 'rust', name: 'Rust Resistance & Phoenix Recoveries', short: 'Rust' },
+  { key: 'schedule', name: 'Scheduling & Structure Architects', short: 'Scheduling' },
+  { key: 'economy', name: 'Boost Tactician & Economy Mastery', short: 'Boosts' },
+  { key: 'rhythm', name: 'Rhythm, Energy Resilience & Comebacks', short: 'Rhythm' },
+  { key: 'calendar', name: 'Calendar & Life-Journey Anniversaries', short: 'Calendar' },
+  { key: 'hidden', name: 'Hidden Feats', short: 'Hidden' },
 ] as const;
 export type Category = (typeof CATEGORIES)[number]['key'];
 

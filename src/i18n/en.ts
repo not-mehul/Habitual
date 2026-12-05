@@ -251,6 +251,12 @@ export default {
   'profile.toNext': '{xp} XP to level {level}',
   'profile.nextRank': 'Rank {numeral}, {title}, at level {level}',
   'profile.record': 'The record',
+  'profile.recordEmpty': 'Your record fills in as you go.',
+  'plan.title': 'Your plan',
+  'plan.goal': '{goal} XP a day',
+  'plan.vacation': 'away until {date}',
+  'plan.titled': 'titled {title}',
+  'token.open': '{name}: {value}',
   'profile.streak': 'Streak',
   'profile.longest': 'Longest',
   'profile.goalDays': 'Goal days',
@@ -335,7 +341,7 @@ export default {
 
   // Badges
   'badges.title': 'Badge cabinet',
-  'badges.open': 'Open the badge cabinet',
+  'badges.open': 'See all badges',
   'badges.count': '{unlocked} of {total} unlocked',
   'badges.categories': 'Categories',
   'badges.hidden': '??? — Hidden feat',

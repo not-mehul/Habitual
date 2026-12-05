@@ -101,6 +101,8 @@ Two dusk-dawn voices stay, in few places: the italic serif hint (`t-hint`), for 
 
 **Task rows** carry one line under the title: the skill's icon (its name is there for screen readers and as a tooltip; left out on Tasks, which is grouped by skill), a pill only for Hard work, and when the task is due or how it repeats. **Tasks** has a search over titles and notes, and its skill headings stay under the tab bar while their lists scroll (`SectionHead sticky`, backed edge to edge once stuck, as the tab bar is). Ticking a task off gives a light haptic tick on the phone, a fuller one when the moment is celebrated (`platform/haptics.ts`, `@capacitor/haptics`).
 
+**Profile** looks forward: the rank and the next one, the tokens as four small chips (each opens what it is, in an `InfoSheet`), a "Your plan" row that opens `PlanSheet` (the Daily XP Goal, Vacation Mode and the title worn), the badges won and nearly won, the ranks in a strip, and the record, showing only figures that have begun. The badge cabinet picks a category from one sideways-scrolling row of chips (`short` names, with counts), with the full name over the grid.
+
 **Styles** live in `src/styles/`, one file per area, imported in order by `app.css`. A rule used by two areas goes in `base.css`.
 
 **Before and after UI work**, run `npm run test:visual`. A change you meant shows as failing screenshots: look at them in `test-results/`, then record them with `npm run test:visual:update`.
@@ -111,8 +113,9 @@ Every Milestone Rank and every achievement has its own piece, drawn as SVG by `s
 
 - **Medals.** The frame says the rarity: a beaded Bronze coin, a Silver hexagon, a scalloped Gold rosette, a twelve-pointed Platinum star, and a rayed Mythic star lit in an aurora of amber, coral and sage. The glyph in the middle says the family (a flame for streaks, a stopwatch for speed, swords for Bosses; 50 glyphs in all), the ribbon says the target in its unit (`30D`, `100H`, `L50`, `2.5K`), and a guilloché rosette engraved behind the glyph is seeded from the achievement's id, so no two medals are the same.
 - **Rank emblems.** The shape says the era: a beaded seal (Foundations, bronze), a winged disc (Momentum, silver), a shield in laurels (Stewardship, sage), a crowned star (Mastery, gold) and a radiant sun (Legacy, aurora). Each of the 25 has its own glyph, from a blank tablet at Fresh Slate to infinity at Eternal Habitual, pips for its place in the era, and its numeral on a ribbon.
-- **Locked and won.** A piece not yet won keeps a dim hint of its metal (so a Gold waiting reads as Gold), with an amber ring for how far along it is. A hidden feat is plain stone with a question mark until found.
-- **Colours** are only `var(--art-…)`, mapped in `app.css` to the theme's tokens. Every piece carries `data-theme="dark"`, so the metals are the Dusk ones in either theme, as a coin looks the same on any table.
+- **Locked and won.** A piece not yet won keeps its metal, dimmed (`.art.is-locked`: half the colour, four-fifths the light), so a Gold waiting reads as Gold and looks worth having, with an amber ring for how far along it is. A hidden feat is plain stone with a question mark until found.
+- **Ribbons** carry lettering too small to read under 96px, so `Art` leaves the ribbon off below that size (`ribbon: false`); the widgets and the cards keep it.
+- **Colours** are only `var(--art-…)`, mapped in `styles/art.css` to the theme's tokens. Every piece carries `data-theme="dark"`, so the metals are the Dusk ones in either theme, as a coin looks the same on any table.
 - **The reveal.** A new rank, and every badge rarer than Bronze, is struck in its own card the moment it is won (`ArtCard.svelte`), one after another if several come at once. Bronze badges, which come often early on, are told by the toast. Any medal or emblem opens the same card to say what it takes, how far along it is and what it gives.
 
 `tests/unit/art.test.ts` checks that all 25 emblems and 138 medals are distinct, that every achievement has a family glyph, and that no piece uses a literal colour.
