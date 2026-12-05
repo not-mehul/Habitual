@@ -58,6 +58,19 @@
 {#if task}
   <Sheet title={task.title} onclose={close}>
     {#snippet actions()}
+      {#if !task.isArchived}
+        <button
+          type="button"
+          class="btn-icon"
+          id="pinTask"
+          aria-pressed={task.pinned}
+          aria-label={t(task.pinned ? 'pin.unpin' : 'pin.pin')}
+          title={t(task.pinned ? 'pin.unpin' : 'pin.pin')}
+          onclick={() => void habitual.pin(task.id, !task.pinned).then(() => ui.notify(t(task.pinned ? 'pin.done' : 'pin.undone', { title: task.title }), 'info'))}
+        >
+          <Icon name="pin" size={20} />
+        </button>
+      {/if}
       <button type="button" class="btn-icon" id="editTask" aria-label={t('action.edit')} title={t('action.edit')} onclick={() => (ui.taskForm = { mode: 'edit', taskId: task.id })}>
         <Icon name="pencil" size={20} />
       </button>
@@ -87,7 +100,7 @@
         <div><dt class="t-field-label">{t('task.skill')}</dt><dd><Icon name={skillIcon(skill.icon)} size={14} /> {skill.name}</dd></div>
       {/if}
       <div><dt class="t-field-label">{t('task.effort')}</dt><dd>{tierLabel(task.effortTier)} · {BASE_XP[task.effortTier]} XP</dd></div>
-      {#if task.reminderTime}<div><dt class="t-field-label">{t('form.reminder')}</dt><dd id="taskReminder">{timeOfDay(`2026-01-01T${task.reminderTime}:00`)}</dd></div>{/if}
+      {#if task.reminderTimes.length}<div><dt class="t-field-label">{t(task.reminderTimes.length > 1 ? 'form.reminders' : 'form.reminder')}</dt><dd id="taskReminder">{task.reminderTimes.map((time) => timeOfDay(`2026-01-01T${time}:00`)).join(', ')}</dd></div>{/if}
       <div><dt class="t-field-label">{t('task.schedule')}</dt><dd><span>{scheduleLabel(task)}</span>{#if task.nextDueDate}<span aria-hidden="true">·</span><span>{dueLabel(task.nextDueDate, habitual.today)}</span>{/if}</dd></div>
       <div>
         <dt class="t-field-label">{t('task.timeXP')}</dt>

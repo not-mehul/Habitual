@@ -164,7 +164,7 @@ Each of these is a judgement call, made where the guide is silent, ambiguous or 
 10. **Archiving a skill** hides its tasks and stops its rust; restoring it starts its freshness window afresh.
 11. **One Boss roll on return.** After weeks away, the first new week rolls once; the weeks missed don't each roll, or count as dry.
 12. **The first week is a grace week.** The roll for the week of the first run is spent, as a dry week, so no Boss arrives before the person has settled in.
-13. **No Medium fallback.** With no Hard task, the spawn waits (with a banner) and takes the first Hard task made; the guide's optional Medium fallback isn't built.
+13. **Medium fallback is a setting.** With no Hard task, the spawn waits (with a banner) and takes the first Hard task made. The guide's optional Medium fallback is the setting "Medium Boss Projects", off by default; on, a Medium task can be drawn when no Hard one is there (see 49).
 14. **A Boss can't be archived away**, nor the skill it belongs to: it is beaten or left to expire.
 15. **A re-rolled Boss keeps its first spawn time** for its history and time-to-defeat; only its 168-hour window starts again.
 16. **Quick Pick's lean**: +1 weight for overdue, +0.75 for due today, +0.75 for a skill At Risk or Rusty, over a base of 1. It draws from Today's overdue, due and any-time lists as filtered, and "Pick another" avoids the last pick.
@@ -203,6 +203,10 @@ These go past what the guide asks for, to keep the app working for people who dr
 43. **The week in review** (`src/domain/review.ts`): as a new week begins, last week is offered once on Today, if something was done in it: its XP against the week before, each day as it was settled, goal days out of the days that counted (not on vacation, not before Habitual began), tasks, minutes, the best day, the skills most worked and any Boss Project that ended; then this week: skills At Risk or Rusty, and the boosts to spend. Any lived week is there from Insights, nothing done or not. `lastReviewedWeek` keeps it to once.
 44. **A task's record** in its sheet: times done, weeks in a row with it done (this week still counts while it's open, so a run stands until a whole week passes without it), the last 30 days, the average time of timed runs and, for Beat the Clock, the best; and the last twelve weeks as a calendar.
 45. **How Habitual works**, from the Profile: one short section per idea. **One-time tips** on Today the first time a Boss Project spawns and a Streak Freeze is spent, each opening the guide at its section; `seenTips` keeps them to once. Rust already has its own notice on Today, so it has no tip.
+46. **Pinned tasks** (`pinned`) stay at the top of their group on Today and in Tasks, pinned first and then as before, with a pin by the name. Pinning is from the task's sheet and changes nothing else.
+47. **Up to three reminders** a task (`reminderTimes`, sorted, no repeats, in `src/domain/engine-input.ts`), each its own notification on the days it falls due. An older document's single `reminderTime` becomes a list of one.
+48. **The completions as CSV**, from Backup: one row per completion that wasn't undone, oldest first, with the date, time, task, skill, effort, schedule, minutes, XP and whether it was timed, boosted, a Boss or Quick Picked. A field is quoted when it needs it, and one that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet never runs it as a formula. It's for reading elsewhere; the JSON backup is still the one to restore from.
+49. **Medium Boss Projects** (`bossMediumFallback`, Settings): off, the Boss is only ever Hard, as the guide has it. On, and only when there's no Hard task to draw, a Medium one can be the Boss.
 
 ## The data format
 

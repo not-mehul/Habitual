@@ -31,8 +31,12 @@
   const progress = $derived(profileProgress(p.totalProfileXP));
 
   const TIER_ORDER = { HARD: 0, MEDIUM: 1, EASY: 2 } as const;
+  /** Pinned tasks first, then by due date, effort and name. */
   const byUrgency = (a: Task, b: Task) =>
-    (a.nextDueDate ?? '').localeCompare(b.nextDueDate ?? '') || TIER_ORDER[a.effortTier] - TIER_ORDER[b.effortTier] || a.title.localeCompare(b.title);
+    Number(b.pinned) - Number(a.pinned) ||
+    (a.nextDueDate ?? '').localeCompare(b.nextDueDate ?? '') ||
+    TIER_ORDER[a.effortTier] - TIER_ORDER[b.effortTier] ||
+    a.title.localeCompare(b.title);
 
   // The Energy Filter narrows every list below, and Quick Pick draws from what it leaves.
   const filter = $derived(ui.energy);
@@ -41,7 +45,7 @@
   const overdue = $derived(shown.filter((t) => isOverdue(t, today)).sort(byUrgency));
   const dueToday = $derived(shown.filter((t) => t.nextDueDate === today).sort(byUrgency));
   const anytime = $derived(
-    shown.filter((t) => t.scheduleMode === 'REPEATABLE_ANYTIME' || (t.scheduleMode === 'ONE_OFF' && !t.nextDueDate)).sort((a, b) => a.title.localeCompare(b.title)),
+    shown.filter((t) => t.scheduleMode === 'REPEATABLE_ANYTIME' || (t.scheduleMode === 'ONE_OFF' && !t.nextDueDate)).sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.title.localeCompare(b.title)),
   );
   const weekAhead = $derived(addDays(today, 7));
   const upcoming = $derived(shown.filter((t) => !isDue(t, today) && t.nextDueDate && t.nextDueDate <= weekAhead).sort(byUrgency));

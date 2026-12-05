@@ -75,6 +75,7 @@
       </span>
       <Select id="dayEndsAt" labelledby="dayEndsLabel" describedby="dayEndsHint" class="settings-select" value={settings.dayEndsAt} options={DAY_ENDS} onchange={(v) => void habitual.updateSettings({ dayEndsAt: v })} />
     </div>
+    <Switch label={t('settings.mediumBoss')} hint={t('settings.mediumBossHint')} checked={settings.bossMediumFallback} onchange={(v) => void habitual.updateSettings({ bossMediumFallback: v })} />
   </div>
 
   <h2 class="t-section-label">{t('settings.notifications')}</h2>

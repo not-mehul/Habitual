@@ -39,7 +39,7 @@
     <Icon name="check" size={18} />
   </button>
   <button type="button" class="task-main dd-pressable" onclick={() => (ui.taskId = task.id)}>
-    <span class="task-title">{task.title}</span>
+    <span class="task-title">{#if task.pinned}<Icon name="pin" size={14} class="task-pin" /><span class="visually-hidden">{t('pin.pinned')}</span>{/if}{task.title}</span>
     <span class="task-meta">
       {#if skill && showSkill}<span class="task-skill" title={skill.name}><Icon name={skillIcon(skill.icon)} size={14} /><span class="visually-hidden">{skill.name}</span></span>{/if}
       {#if task.effortTier === 'HARD'}<span class="tier-pill">{tierLabel(task.effortTier)}</span>{/if}

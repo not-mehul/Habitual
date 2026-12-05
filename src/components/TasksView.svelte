@@ -36,7 +36,7 @@
     habitual.skills
       .map((skill) => ({
         skill,
-        tasks: habitual.tasks.filter((t) => t.skillId === skill.id && keep(t) && found(t)).sort((a, b) => a.title.localeCompare(b.title)),
+        tasks: habitual.tasks.filter((t) => t.skillId === skill.id && keep(t) && found(t)).sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.title.localeCompare(b.title)),
       }))
       .filter((g) => g.tasks.length),
   );

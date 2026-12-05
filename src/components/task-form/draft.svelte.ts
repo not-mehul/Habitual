@@ -38,7 +38,7 @@ export class TaskDraft {
   notes: string;
   subTasks: SubTask[];
   newSub = $state('');
-  reminder: string | null;
+  reminders: string[];
 
   private readonly editing: Task | undefined;
 
@@ -63,7 +63,14 @@ export class TaskDraft {
     this.target = $state(et?.targetMinutes ?? 10);
     this.notes = $state(editing?.notes ?? '');
     this.subTasks = $state(editing ? editing.subTasks.map((s) => ({ ...s })) : []);
-    this.reminder = $state(editing?.reminderTime ?? null);
+    this.reminders = $state(editing ? [...editing.reminderTimes] : []);
+  }
+
+  /** Adds a reminder, an hour after the last (9:00 for the first). */
+  addReminder(): void {
+    const last = this.reminders.at(-1);
+    const hour = last ? Math.min(23, Number(last.slice(0, 2)) + 1) : 9;
+    this.reminders = [...this.reminders, `${String(hour).padStart(2, '0')}:${last ? last.slice(3) : '00'}`];
   }
 
   get daysChosen(): boolean {
@@ -128,7 +135,7 @@ export class TaskDraft {
       scheduleRule,
       startDate: mode === 'ROLLING' || mode === 'ONE_OFF' ? this.startDate : null,
       subTasks: this.subTasks,
-      reminderTime: this.reminder,
+      reminderTimes: this.reminders,
     };
   }
 }

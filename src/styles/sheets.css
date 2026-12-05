@@ -217,3 +217,14 @@
 .review .stat-grid.is-compact .stat-tile:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
+
+/* A pinned task: its pin in front of its name, and the sheet's pin lit. */
+.task-title .task-pin {
+  display: inline-block;
+  margin-right: var(--space-1);
+  vertical-align: -1px;
+  color: var(--accent-amber);
+}
+#pinTask[aria-pressed='true'] {
+  color: var(--accent-amber);
+}

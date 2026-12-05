@@ -7,6 +7,7 @@
 
 import { MAX_DAY_END } from './dates';
 import { cleanRule } from './schedule';
+import { cleanReminders } from './engine-input';
 import { RANKS } from './progression';
 import { rankTitleId } from './titles';
 import type {
@@ -112,6 +113,7 @@ export function emptySettings(): Settings {
     backupFolder: null,
     lastBackupAt: null,
     backupFailedAt: null,
+    bossMediumFallback: false,
     lastReviewedWeek: null,
     seenTips: [],
     deviceId: newId(),
@@ -228,7 +230,9 @@ function readTask(raw: unknown): Task | null {
     scheduleMode: mode,
     scheduleRule: cleanRule(mode, r.scheduleRule),
     nextDueDate: strOrNull(r.nextDueDate),
-    reminderTime: strOrNull(r.reminderTime),
+    // Older saves kept one reminder, as reminderTime.
+    reminderTimes: cleanReminders(Array.isArray(r.reminderTimes) ? r.reminderTimes : typeof r.reminderTime === 'string' ? [r.reminderTime] : []),
+    pinned: bool(r.pinned),
     isBoostedThisWeek: bool(r.isBoostedThisWeek),
     boostWeek: strOrNull(r.boostWeek),
     subTasks: arr(r.subTasks)
@@ -260,6 +264,7 @@ function readSettings(raw: unknown): Settings {
     backupFolder: typeof obj(r.backupFolder).uri === 'string' ? { uri: obj(r.backupFolder).uri as string, name: str(obj(r.backupFolder).name, '') } : null,
     lastBackupAt: strOrNull(r.lastBackupAt),
     backupFailedAt: strOrNull(r.backupFailedAt),
+    bossMediumFallback: bool(r.bossMediumFallback),
     lastReviewedWeek: typeof r.lastReviewedWeek === 'string' && /^\d{4}-W\d{2}$/.test(r.lastReviewedWeek) ? r.lastReviewedWeek : null,
     seenTips: arr(r.seenTips).filter((x): x is string => typeof x === 'string'),
     deviceId: str(r.deviceId, base.deviceId),

@@ -73,8 +73,10 @@ export interface Task {
   scheduleMode: ScheduleMode;
   scheduleRule: ScheduleRule | null;
   nextDueDate: LocalDate | null;
-  /** HH:MM, for the task reminder (notifications arrive in a later phase). */
-  reminderTime: string | null;
+  /** HH:MM times, up to three, for reminders on the day it falls due. */
+  reminderTimes: string[];
+  /** Kept at the top of its list on Today and in Tasks. */
+  pinned: boolean;
   isBoostedThisWeek: boolean;
   /** The ISO week the boost was applied in, so a refund is only given within it. */
   boostWeek: IsoWeek | null;
@@ -283,6 +285,8 @@ export interface Settings {
   lastBackupAt: string | null;
   /** ISO time of the last backup that failed, until one succeeds. */
   backupFailedAt: string | null;
+  /** With no Hard task, a Medium one can become the Boss (the guide's optional fallback). */
+  bossMediumFallback: boolean;
   /** The last week whose review was seen, so each is offered once. */
   lastReviewedWeek: IsoWeek | null;
   /** The one-time tips already shown (rust, boss, freeze…). */

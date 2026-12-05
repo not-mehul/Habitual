@@ -4,6 +4,8 @@
   // copy to keep, and restoring from a file or the folder through a
   // preview that asks before anything is replaced.
   import { BackupError, type ReadBackup } from '../domain/backup';
+  import { completionsCsv } from '../domain/csv';
+  import { saveCopy as saveFile } from '../platform/output';
   import type { BackupFrequency } from '../domain/types';
   import { relativeTime, t, type MessageKey } from '../i18n';
   import { backup, exportCopy, OtherPhoneBackup, readFile, restore } from '../state/backup.svelte';
@@ -54,6 +56,17 @@
   async function stop() {
     await backup.stop();
     notice = null;
+  }
+
+  /** Every completion as CSV, for a spreadsheet. */
+  async function exportCsv() {
+    try {
+      const name = `habitual-completions-${habitual.today}.csv`;
+      if (await saveFile(name, completionsCsv(habitual.doc), 'text/csv')) ui.notify(t('csv.done', { name }), 'success');
+    } catch (err) {
+      console.error('Exporting the CSV failed:', err);
+      ui.notify(t('csv.failed'), 'error');
+    }
   }
 
   async function saveCopy() {
@@ -184,6 +197,14 @@
       <span class="settings-row-hint">{t('backup.copyHint')}</span>
     </span>
     <button type="button" class="btn btn-muted" id="btnSaveCopy" onclick={saveCopy}>{t('backup.copyButton')}</button>
+  </div>
+  <div class="settings-row">
+    <span class="settings-row-icon"><Icon name="list" /></span>
+    <span class="settings-row-text">
+      <span class="settings-row-title">{t('csv.title')}</span>
+      <span class="settings-row-hint">{t('csv.hint')}</span>
+    </span>
+    <button type="button" class="btn btn-muted" id="btnExportCsv" disabled={!habitual.doc.completions.some((r) => !r.isUndone)} onclick={exportCsv}>{t('csv.button')}</button>
   </div>
   <div class="settings-row">
     <span class="settings-row-icon"><Icon name="history" /></span>
