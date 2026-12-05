@@ -47,7 +47,6 @@
   const actionable = $derived([...overdue, ...dueToday, ...anytime]);
   const todo = $derived([...overdue, ...dueToday]);
   const rank = $derived(rankForLevel(progress.level));
-  let picking = $state(false);
   let filtersOpen = $state(false);
   // Any time stays out of the way while something is due; the person's own choice wins.
   let anytimeOpen = $state<boolean | null>(null);
@@ -145,7 +144,7 @@
         <button type="button" class="chip tool-chip" id="filterToggle" title={t('filter.energy')} aria-expanded={filtersOpen || filtering} aria-controls="energyFilter" onclick={() => (filtersOpen = !(filtersOpen || filtering))}>
           <Icon name="battery" />{t('today.filter')}{#if activeFilters}<span class="badge filter-count">{activeFilters}</span>{/if}
         </button>
-        <button type="button" class="chip tool-chip" id="quickPick" disabled={actionable.length === 0} onclick={() => (picking = true)}><Icon name="shuffle" />{t('pick.button')}</button>
+        <button type="button" class="chip tool-chip" id="quickPick" disabled={actionable.length === 0} onclick={() => (ui.picking = true)}><Icon name="shuffle" />{t('pick.button')}</button>
       </div>
       {#if filtersOpen || filtering}
         <div class="energy-options" id="energyFilter" role="group" aria-label={t('filter.energy')}>
@@ -164,7 +163,7 @@
       <p class="empty-match"><button type="button" class="btn btn-muted" onclick={() => (ui.energy = NO_FILTER)}>{t('filter.clear')}</button></p>
     {/if}
   {/if}
-  {#if picking}<QuickPick pool={actionable} onclose={() => (picking = false)} />{/if}
+  {#if ui.picking}<QuickPick pool={actionable} onclose={() => (ui.picking = false)} />{/if}
 
   {#if habitual.tasks.length === 0}
     <EmptyState icon="list" title={t('today.emptyTitle')} text={t('today.emptyText')} action={t('catalog.open')} onaction={() => (ui.catalogOpen = true)} />

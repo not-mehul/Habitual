@@ -61,6 +61,8 @@ class UiState {
   /** Today's Energy Filter, kept while moving between tabs. */
   energy = $state.raw<EnergyFilter>(NO_FILTER);
   catalogOpen = $state(false);
+  /** Quick Pick is open on Today. */
+  picking = $state(false);
   badgesOpen = $state(false);
   /** The medal or rank emblem open in its detail card. */
   detail = $state.raw<ArtRef | null>(null);

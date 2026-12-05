@@ -1008,6 +1008,45 @@ export function setTaskArchived(doc: HabitualDoc, id: string, archived: boolean,
   };
 }
 
+// ---------- ticks from the home-screen widget (not in the guide) ----------
+
+/** A task ticked off outside the app, at the moment it was ticked. */
+export interface OutsideTick {
+  taskId: string;
+  at: Date;
+}
+
+/**
+ * Completes the tasks ticked off on the widget while the app was closed,
+ * oldest first, each at the moment of its tick: the days before it are
+ * settled first, so a tick at 23:50 counts for that day even when the
+ * app opens the next morning. A tick that can no longer be counted (the
+ * task archived or gone, a clock set back, or a scheduled task already
+ * done that day) is let go. The value is the records made.
+ */
+export function applyOutsideTicks(doc: HabitualDoc, ticks: readonly OutsideTick[], now: Date, random: Random = noLuck): Result<CompletionRecord[]> {
+  const events: EngineEvent[] = [];
+  const records: CompletionRecord[] = [];
+  for (const tick of [...ticks].sort((a, b) => a.at.getTime() - b.at.getTime())) {
+    const at = tick.at.getTime() > now.getTime() ? now : tick.at;
+    const settled = reconcile(doc, at, random);
+    doc = settled.doc;
+    events.push(...settled.events);
+    const task = doc.tasks.find((t) => t.id === tick.taskId);
+    if (!task) continue;
+    if (task.scheduleMode !== 'REPEATABLE_ANYTIME' && task.lastCompletedDate === ledgerToday(doc, at)) continue;
+    try {
+      const done = completeTask(doc, tick.taskId, {}, at);
+      doc = done.doc;
+      events.push(...done.events);
+      records.push(done.value.record);
+    } catch (err) {
+      if (!(err instanceof RuleError)) throw err;
+    }
+  }
+  return { doc, events, value: records };
+}
+
 // ---------- skipping and snoozing (not in the guide) ----------
 
 /** A recurring task that has fallen due can be skipped: this time is let go, without XP. */

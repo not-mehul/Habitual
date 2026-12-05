@@ -34,6 +34,10 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="habitual" />
             </intent-filter>
+            <!-- Long-press shortcuts: Quick Pick, New task, Insights. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
 
         </activity>
 
@@ -60,6 +64,12 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_rank_info" />
         </receiver>
+
+        <!-- Ticks from the Today widget. Not exported: only the widget's own
+             PendingIntents reach it. -->
+        <receiver
+            android:name=".WidgetTicks"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

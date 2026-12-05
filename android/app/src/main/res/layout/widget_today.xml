@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Today: the XP goal with its meter, the streak, and what is due next. -->
+<!-- Today: the XP goal with its meter, the streak, and up to three tasks due,
+     each with a circle to tick it off. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -78,6 +79,97 @@
         android:maxLines="1"
         android:ellipsize="end" />
 
+
+    <LinearLayout
+        android:id="@+id/widget_row1"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/widget_row1_check"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="7dp"
+            android:layout_marginStart="-7dp"
+            android:src="@drawable/ic_widget_check"
+            android:contentDescription="@string/widget_tick" />
+
+        <TextView
+            android:id="@+id/widget_row1_title"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:layout_marginStart="4dp"
+            android:textColor="@color/widget_heading"
+            android:textSize="14sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_row2"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/widget_row2_check"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="7dp"
+            android:layout_marginStart="-7dp"
+            android:src="@drawable/ic_widget_check"
+            android:contentDescription="@string/widget_tick" />
+
+        <TextView
+            android:id="@+id/widget_row2_title"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:layout_marginStart="4dp"
+            android:textColor="@color/widget_heading"
+            android:textSize="14sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_row3"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/widget_row3_check"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="7dp"
+            android:layout_marginStart="-7dp"
+            android:src="@drawable/ic_widget_check"
+            android:contentDescription="@string/widget_tick" />
+
+        <TextView
+            android:id="@+id/widget_row3_title"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:layout_marginStart="4dp"
+            android:textColor="@color/widget_heading"
+            android:textSize="14sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+
     <TextView
         android:id="@+id/widget_next"
         android:layout_width="match_parent"
@@ -85,6 +177,6 @@
         android:layout_marginTop="4dp"
         android:textColor="@color/widget_dim"
         android:textSize="13sp"
-        android:maxLines="2"
+        android:maxLines="1"
         android:ellipsize="end" />
 </LinearLayout>

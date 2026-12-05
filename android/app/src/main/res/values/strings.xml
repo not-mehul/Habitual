@@ -6,7 +6,14 @@
     <string name="custom_url_scheme" translatable="false">io.github.notmehul.habitual</string>
     <string name="widget_today_label">Habitual · Today</string>
     <string name="widget_rank_label">Habitual · Rank &amp; badges</string>
-    <string name="widget_today_description">Your daily XP goal, your streak and what is due next.</string>
+    <string name="widget_today_description">Your daily XP goal, your streak, and what is due, to tick off from here.</string>
+    <string name="widget_tick">Tick off</string>
+    <string name="shortcut_pick">Quick Pick</string>
+    <string name="shortcut_pick_long">Pick a task for me</string>
+    <string name="shortcut_new">New task</string>
+    <string name="shortcut_new_long">Make a new task</string>
+    <string name="shortcut_insights">Insights</string>
+    <string name="shortcut_insights_long">See how it\'s going</string>
     <string name="widget_rank_description">Your rank\'s emblem, the way to the next level, and the badge you are nearest to.</string>
     <string name="widget_open">Open Habitual to begin</string>
     <string name="widget_streak">Streak</string>

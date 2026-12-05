@@ -20,6 +20,8 @@ export interface PlannedNotification {
   /** For the words: the skill, task or Boss it is about, and any count. */
   subject: string;
   count?: number;
+  /** The task a reminder is for, so its Done button can complete it. */
+  taskId?: string;
 }
 
 /**
@@ -87,9 +89,9 @@ export function planNotifications(doc: HabitualDoc, now: Date): PlannedNotificat
   const today = todayOf(doc, now);
   const on_ = (date: LocalDate, hhmm: string) => at(date, hhmm, s.dayEndsAt);
   const out: PlannedNotification[] = [];
-  const push = (kind: PlanKind, key: string, when: Date, subject: string, count?: number) => {
+  const push = (kind: PlanKind, key: string, when: Date, subject: string, count?: number, taskId?: string) => {
     const fire = on.quietHours ? deferQuiet(when, s.quietHoursStart, s.quietHoursEnd) : when;
-    if (fire > now) out.push({ id: notificationId(`${kind}:${key}`), kind, at: fire, subject, ...(count !== undefined ? { count } : {}) });
+    if (fire > now) out.push({ id: notificationId(`${kind}:${key}`), kind, at: fire, subject, ...(count !== undefined ? { count } : {}), ...(taskId ? { taskId } : {}) });
   };
 
   // 1. The daily nudge: today only while the goal is unmet; never on vacation days.
@@ -144,7 +146,7 @@ export function planNotifications(doc: HabitualDoc, now: Date): PlannedNotificat
       const rule = task.scheduleMode === 'FIXED' && task.scheduleRule && task.scheduleRule.kind !== 'rolling' ? task.scheduleRule : null;
       let date: LocalDate | null = task.nextDueDate;
       for (let n = 0; date && date <= horizon && n < REMINDERS_PER_TASK; n++) {
-        if (date >= today) push('taskReminder', `${task.id}:${date}`, on_(date, task.reminderTime), task.title);
+        if (date >= today) push('taskReminder', `${task.id}:${date}`, on_(date, task.reminderTime), task.title, undefined, task.id);
         date = rule ? nextOccurrenceAfter(rule, date < today ? addDays(today, -1) : date) : null;
       }
     }
