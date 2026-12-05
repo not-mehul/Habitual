@@ -4,7 +4,8 @@
 
 <script lang="ts">
   // One medal or rank emblem (src/art), at any size. A locked piece is
-  // struck in stone; `progress` draws how far there is to go round it.
+  // dimmed (a hidden one struck in stone); `progress` draws how far there is
+  // to go round it.
   import { badgeArt, rankArt } from '../../art/art';
   import type { Achievement } from '../../domain/achievements';
   import type { Rank } from '../../domain/progression';
@@ -14,7 +15,9 @@
   let { badge, rank, size = 64, locked = false, progress, class: extra = '' }: Props = $props();
   next += 1;
   const uid = `art${next}-`;
-  const svg = $derived(badge ? badgeArt(badge, { locked, uid }) : rankArt(rank!, { locked, uid }));
+  // Under 96px the ribbon's lettering is too small to read: the piece goes without.
+  const ribbon = $derived(size >= 96);
+  const svg = $derived(badge ? badgeArt(badge, { locked, uid, ribbon }) : rankArt(rank!, { locked, uid, ribbon }));
   const ring = $derived(locked && progress !== undefined && progress > 0 ? Math.min(1, progress) : null);
 </script>
 

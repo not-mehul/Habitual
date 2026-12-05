@@ -49,7 +49,6 @@ test('medals and emblems open to say what they take', async ({ page }) => {
   await page.locator('[data-badge="stk_7"] button').click();
   await expect(page.locator('.art-card')).toContainText('7 to go');
   await page.keyboard.press('Escape');
-  await page.click('#badgeCategory');
   await page.locator('[data-value="volume"]').click();
   await page.locator('[data-badge="vol_1"] button').click();
   await expect(page.locator('.art-card')).toContainText('Unlocked');

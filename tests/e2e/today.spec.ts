@@ -75,9 +75,11 @@ test('the daily goal changes from tomorrow once the day has begun', async ({ pag
   await onboard(page, ['kitchen']);
   await page.locator('.task-row').first().locator('.task-check').click();
   await page.click('#tab-profile');
+  await page.click('#openPlan');
   await page.locator('#goalStepper button').last().click();
   await page.click('#saveGoal');
   await expect(toast(page)).toContainText('175 XP takes effect tomorrow');
+  await page.keyboard.press('Escape');
   await page.click('#tab-today');
   await expect(page.locator('.day-of')).toContainText('150 XP');
   await expect(page.locator('.notice', { hasText: 'takes effect tomorrow' })).toBeVisible();

@@ -170,3 +170,10 @@
 .insights .t-hint {
   margin-bottom: var(--space-4);
 }
+
+/* While the Insights code arrives: dusk-dawn's loading indicator, centred. */
+.view-loading {
+  display: flex;
+  justify-content: center;
+  padding: 4rem 0;
+}

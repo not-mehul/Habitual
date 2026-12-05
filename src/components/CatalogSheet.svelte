@@ -23,10 +23,10 @@
 </script>
 
 <Sheet title={t('catalog.title')} onclose={close}>
-  <p class="t-hint">{t('catalog.hint')}</p>
-  <CatalogPicker {added} {selected} onchange={(s) => (selected = s)} />
-  <div class="btn-row">
+  {#snippet footer()}
     <button type="button" class="btn btn-muted" onclick={close}>{t('action.cancel')}</button>
     <button type="button" class="btn btn-primary" id="addCatalog" disabled={selected.size === 0} onclick={add}>{t('catalog.add', { count: selected.size })}</button>
-  </div>
+  {/snippet}
+  <p class="t-hint">{t('catalog.hint')}</p>
+  <CatalogPicker {added} {selected} onchange={(s) => (selected = s)} />
 </Sheet>

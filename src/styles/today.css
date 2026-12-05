@@ -127,7 +127,7 @@
   margin-bottom: var(--space-3);
 }
 /* What slipped past its day: quiet, with one red count in its heading. */
-.task-list.is-overdue {
+.task-list.is-late {
   border-color: rgba(var(--accent-amber-rgb), 0.35);
 }
 .badge.is-danger {

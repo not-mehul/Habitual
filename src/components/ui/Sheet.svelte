@@ -10,9 +10,13 @@
     title: string;
     onclose: () => void;
     children: Snippet;
+    /** Small icon buttons in the header, before Close (Edit, say). */
+    actions?: Snippet;
+    /** The sheet's main action, held at its foot while the body scrolls. */
+    footer?: Snippet;
   }
 
-  let { title, onclose, children }: Props = $props();
+  let { title, onclose, children, actions, footer }: Props = $props();
   // Sheets can stack (a detail over a list), so each needs its own title id.
   const uid = $props.id();
   const titleId = `sheet-title-${uid}`;
@@ -68,12 +72,14 @@
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-head">
       <h2 class="sheet-title" id={titleId}>{title}</h2>
+      {#if actions}<div class="sheet-head-actions">{@render actions()}</div>{/if}
       <button type="button" class="btn-icon sheet-close" aria-label={t('action.close')} title={t('action.close')} onclick={onclose}><Icon name="x" size={20} /></button>
     </div>
   </div>
-  <div class="sheet-body">
+  <div class="sheet-body" class:has-foot={!!footer}>
     {@render children()}
   </div>
+  {#if footer}<div class="sheet-foot">{@render footer()}</div>{/if}
 </dialog>
 
 <style>

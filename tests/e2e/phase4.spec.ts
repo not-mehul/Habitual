@@ -14,14 +14,12 @@ test('the first chore unlocks a feat, kept in the badge cabinet', async ({ page 
   await page.locator('#view-today .task-row', { hasText: 'Wipe down counters' }).locator('.task-check').click();
   await expect(toast(page)).toContainText('Feat unlocked: First Step');
   await page.click('#tab-profile');
-  await expect(page.locator('#openBadges')).toContainText('1 of 138 unlocked');
+  await expect(page.locator('#view-profile .list-head', { hasText: 'Badge cabinet' })).toContainText('1 / 138');
   await page.click('#openBadges');
-  await page.click('#badgeCategory');
   await page.locator('[data-value="volume"]').click();
   await expect(page.locator('[data-badge="vol_1"]')).toContainText('Unlocked');
   await expect(page.locator('[data-badge="vol_25"]')).toContainText('1 / 25');
   // Hidden feats keep their secret until found.
-  await page.click('#badgeCategory');
   await page.locator('[data-value="hidden"]').click();
   await expect(page.locator('[data-badge="sec_3am"]')).toContainText('Hidden feat');
   await expect(page.locator('[data-badge="sec_3am"]')).not.toContainText('3 and 4');

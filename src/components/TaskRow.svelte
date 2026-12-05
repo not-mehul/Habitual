@@ -1,6 +1,8 @@
 <script lang="ts">
   // One task in a list (style.md §7.2, a row): the check button acts in
-  // place; the rest of the row opens the task.
+  // place; the rest of the row opens the task. Below the title, one line:
+  // the skill's icon (its name for screen readers), a pill for Hard work,
+  // and when it is due or how it repeats.
   import type { Task } from '../domain/types';
   import { dueLabel, scheduleLabel, tierLabel } from '../lib/labels';
   import { check } from '../lib/actions';
@@ -16,9 +18,11 @@
     task: Task;
     /** Show the due date rather than the schedule. */
     showDue?: boolean;
+    /** Off where the list is already grouped by skill. */
+    showSkill?: boolean;
   }
 
-  let { task, showDue = false }: Props = $props();
+  let { task, showDue = false, showSkill = true }: Props = $props();
   const skill = $derived(habitual.skill(task.skillId));
   const overdue = $derived(isOverdue(task, habitual.today));
   let button = $state<HTMLButtonElement>();
@@ -37,9 +41,9 @@
   <button type="button" class="task-main dd-pressable" onclick={() => (ui.taskId = task.id)}>
     <span class="task-title">{task.title}</span>
     <span class="task-meta">
-      {#if skill}<span class="task-skill"><Icon name={skillIcon(skill.icon)} size={14} />{skill.name}</span>{/if}
-      <span>{tierLabel(task.effortTier)}</span>
-      <span class:is-overdue={overdue}>{showDue && task.nextDueDate ? dueLabel(task.nextDueDate, habitual.today) : scheduleLabel(task)}</span>
+      {#if skill && showSkill}<span class="task-skill" title={skill.name}><Icon name={skillIcon(skill.icon)} size={14} /><span class="visually-hidden">{skill.name}</span></span>{/if}
+      {#if task.effortTier === 'HARD'}<span class="tier-pill">{tierLabel(task.effortTier)}</span>{/if}
+      <span class="task-when" class:is-overdue={overdue}>{showDue && task.nextDueDate ? dueLabel(task.nextDueDate, habitual.today) : scheduleLabel(task)}</span>
     </span>
   </button>
   <span class="task-flags">

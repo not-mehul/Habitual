@@ -3,6 +3,7 @@
   // anything else small (`extra`). Given `ontoggle` it becomes the button that
   // folds the list below it, with a chevron and aria-expanded.
   import type { Snippet } from 'svelte';
+  import { markStuck } from 'dusk-dawn';
   import type { IconName } from '../../domain/icons';
   import Icon from './Icon.svelte';
 
@@ -17,8 +18,12 @@
     extra?: Snippet;
     /** `danger` turns the count red: the one alarm on a quiet list. */
     tone?: 'danger';
+    /** Stays under the tab bar while its list scrolls by. */
+    sticky?: boolean;
   };
-  let { title, count, level = 'h3', icon, id, open = false, ontoggle, extra, tone }: Props = $props();
+  let { title, count, level = 'h3', icon, id, open = false, ontoggle, extra, tone, sticky = false }: Props = $props();
+  // A sticky heading gets its backing only once it is actually stuck.
+  const stick = (node: HTMLElement, on: boolean) => (on ? markStuck(node) : undefined);
 </script>
 
 {#snippet body()}
@@ -30,5 +35,5 @@
     {@render body()}<Icon name="chevronDown" class={open ? 'is-open' : ''} />
   </button>
 {:else}
-  <svelte:element this={level} class="list-head" {id}>{@render body()}</svelte:element>
+  <svelte:element this={level} class="list-head" class:is-sticky={sticky} {id} use:stick={sticky}>{@render body()}</svelte:element>
 {/if}

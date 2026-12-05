@@ -1,6 +1,8 @@
 <script lang="ts">
   // A task's detail (style.md §8.11): what it is worth, when it falls due,
-  // its checklist, and its actions.
+  // its checklist and its history. Edit sits in the header; Mark done is the
+  // one main action, at the foot with the timer beside it; Archive is a quiet
+  // line at the end.
   import { boostBlock } from '../domain/engine';
   import { BASE_XP, BOOST_MULTIPLIER, maxSpeedBonus } from '../domain/progression';
   import { skillIcon } from '../domain/icons';
@@ -43,13 +45,38 @@
 
 {#if task}
   <Sheet title={task.title} onclose={close}>
+    {#snippet actions()}
+      <button type="button" class="btn-icon" id="editTask" aria-label={t('action.edit')} title={t('action.edit')} onclick={() => (ui.taskForm = { mode: 'edit', taskId: task.id })}>
+        <Icon name="pencil" size={20} />
+      </button>
+    {/snippet}
+    {#snippet footer()}
+      {#if task.isArchived}
+        <button type="button" class="btn btn-primary" id="restoreTask" onclick={() => void archive(false)}><Icon name="history" />{t('action.restore')}</button>
+      {:else}
+        {#if timing}
+          <button type="button" class="btn btn-secondary" id="openTimer" onclick={() => ((ui.timerOpen = true), close())}><Icon name="timer" />{t('timer.on')}</button>
+        {:else}
+          <button type="button" class="btn btn-secondary" id="startTimer" onclick={() => (void startTimer(task), close())}><Icon name="timer" />{t('timer.start')}</button>
+        {/if}
+        <button
+          type="button"
+          class="btn btn-primary"
+          id="completeTask"
+          onclick={() => {
+            check(task);
+            close();
+          }}><Icon name="check" />{t('task.markDone')}</button
+        >
+      {/if}
+    {/snippet}
     <dl class="task-facts">
       {#if skill}
         <div><dt class="t-field-label">{t('task.skill')}</dt><dd><Icon name={skillIcon(skill.icon)} size={14} /> {skill.name}</dd></div>
       {/if}
       <div><dt class="t-field-label">{t('task.effort')}</dt><dd>{tierLabel(task.effortTier)} · {BASE_XP[task.effortTier]} XP</dd></div>
       {#if task.reminderTime}<div><dt class="t-field-label">{t('form.reminder')}</dt><dd id="taskReminder">{timeOfDay(`2026-01-01T${task.reminderTime}:00`)}</dd></div>{/if}
-      <div><dt class="t-field-label">{t('task.schedule')}</dt><dd>{scheduleLabel(task)}{#if task.nextDueDate}&#32;·&#32;{dueLabel(task.nextDueDate, habitual.today)}{/if}</dd></div>
+      <div><dt class="t-field-label">{t('task.schedule')}</dt><dd><span>{scheduleLabel(task)}</span>{#if task.nextDueDate}<span aria-hidden="true">·</span><span>{dueLabel(task.nextDueDate, habitual.today)}</span>{/if}</dd></div>
       <div>
         <dt class="t-field-label">{t('task.timeXP')}</dt>
         <dd>
@@ -121,29 +148,8 @@
       </ul>
     {/if}
 
-    <div class="icon-actions">
-      <button type="button" onclick={() => (ui.taskForm = { mode: 'edit', taskId: task.id })}><Icon name="pencil" size={20} /><span class="icon-action-word">{t('action.edit')}</span></button>
-      {#if task.isArchived}
-        <button type="button" onclick={() => void archive(false)}><Icon name="history" size={20} /><span class="icon-action-word">{t('action.restore')}</span></button>
-      {:else}
-        <button type="button" class="is-danger" onclick={() => void archive(true)}><Icon name="archive" size={20} /><span class="icon-action-word">{t('action.archive')}</span></button>
-      {/if}
-    </div>
     {#if !task.isArchived}
-      {#if timing}
-        <button type="button" class="btn btn-secondary btn-block" id="openTimer" onclick={() => ((ui.timerOpen = true), close())}>{t('timer.openShort')}</button>
-      {:else}
-        <button type="button" class="btn btn-secondary btn-block" id="startTimer" onclick={() => (void startTimer(task), close())}><Icon name="timer" />{t('timer.start')}</button>
-      {/if}
-      <button
-        type="button"
-        class="btn btn-primary btn-block"
-        id="completeTask"
-        onclick={() => {
-          check(task);
-          close();
-        }}>{t('task.markDone')}</button
-      >
+      <button type="button" class="text-action is-danger" id="archiveTask" onclick={() => void archive(true)}><Icon name="archive" size={16} />{t('task.archiveLine')}</button>
     {/if}
   </Sheet>
 {/if}

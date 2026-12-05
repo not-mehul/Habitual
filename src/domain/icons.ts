@@ -29,6 +29,7 @@ export const ICONS = {
   upload: [p('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'), p('m17 8-5-5-5 5'), p('M12 3v12')],
   folder: [p('M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z')],
   filter: [p('M3 5h18'), p('M6 12h12'), p('M10 19h4')],
+  search: [c(11, 11, 8), p('m21 21-4.3-4.3')],
   chevronLeft: [p('m15 18-6-6 6-6')],
   chevronRight: [p('m9 18 6-6-6-6')],
   chevronDown: [p('m6 9 6 6 6-6')],

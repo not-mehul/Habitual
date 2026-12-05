@@ -94,10 +94,20 @@ Two dusk-dawn voices stay, in few places: the italic serif hint (`t-hint`), for 
 **Shared pieces** in `components/ui/`:
 
 - `SectionHead` is the heading over every list: a title, a count, anything small after it (`extra`), `tone="danger"` for the one red count on a screen (Today's Overdue), and, given `ontoggle`, the button that folds the list with a chevron and `aria-expanded`.
+- `Sheet` takes `actions` (small icon buttons in its header, such as Edit) and `footer` (the one main action, with at most one secondary beside it, held at the sheet's foot while the body scrolls). A destructive or rare action (Archive) is a quiet `text-action` line at the end of the body, not a button. The task, skill, catalog and form sheets work this way.
+- `link-action` is an inline action inside a field ("+ New skill"): a word in amber, not another button.
 - `Medal` is one badge in a `ul.medal-grid`: its art, its name and where it stands; pressing it opens the badge's card.
 - `Art` draws one medal or rank emblem at any size (see below).
 
 **Today**, top to bottom: a greeting and the date (the tagline only until the first task is done); the goal ring with the XP inside, the streak, freezes and boosts as one labelled strip, and the level; notices; the Boss Project, marked by a thin red edge, its title opening it and the timer its one button; the Filter and Quick pick chips; Overdue (only when something is, quiet, with a red count); To do today; Any time (folded while anything is due, unless opened); the week ahead (folded); Done today.
+
+**Task rows** carry one line under the title: the skill's icon (its name is there for screen readers and as a tooltip; left out on Tasks, which is grouped by skill), a pill only for Hard work, and when the task is due or how it repeats. **Tasks** has a search over titles and notes, and its skill headings stay under the tab bar while their lists scroll (`SectionHead sticky`, backed edge to edge once stuck, as the tab bar is). Ticking a task off gives a light haptic tick on the phone, a fuller one when the moment is celebrated (`platform/haptics.ts`, `@capacitor/haptics`).
+
+**Profile** looks forward: the rank and the next one, the tokens as four small chips (each opens what it is, in an `InfoSheet`), a "Your plan" row that opens `PlanSheet` (the Daily XP Goal, Vacation Mode and the title worn), the badges won and nearly won, the ranks in a strip, and the record, showing only figures that have begun. The badge cabinet picks a category from one sideways-scrolling row of chips (`short` names, with counts), with the full name over the grid.
+
+**The first run** keeps its way forward in dusk-dawn's docked `.action-bar`: Back or Start empty, a count of what is chosen, and Next or Begin.
+
+**Insights** shows a few numbers per section in a compact grid (`stat-grid is-compact`, as many columns as tiles), with the rest in a line of words; a section with nothing yet to say (time without the timer, Boss Projects before the first, records before any) is left out. Under a week of active days it says to come back after a week and shows only the year, XP and skills. While its code loads (it is split out of the main bundle), dusk-dawn's `LoadingIndicator` holds its place.
 
 **Styles** live in `src/styles/`, one file per area, imported in order by `app.css`. A rule used by two areas goes in `base.css`.
 
@@ -109,8 +119,9 @@ Every Milestone Rank and every achievement has its own piece, drawn as SVG by `s
 
 - **Medals.** The frame says the rarity: a beaded Bronze coin, a Silver hexagon, a scalloped Gold rosette, a twelve-pointed Platinum star, and a rayed Mythic star lit in an aurora of amber, coral and sage. The glyph in the middle says the family (a flame for streaks, a stopwatch for speed, swords for Bosses; 50 glyphs in all), the ribbon says the target in its unit (`30D`, `100H`, `L50`, `2.5K`), and a guilloché rosette engraved behind the glyph is seeded from the achievement's id, so no two medals are the same.
 - **Rank emblems.** The shape says the era: a beaded seal (Foundations, bronze), a winged disc (Momentum, silver), a shield in laurels (Stewardship, sage), a crowned star (Mastery, gold) and a radiant sun (Legacy, aurora). Each of the 25 has its own glyph, from a blank tablet at Fresh Slate to infinity at Eternal Habitual, pips for its place in the era, and its numeral on a ribbon.
-- **Locked and won.** A piece not yet won keeps a dim hint of its metal (so a Gold waiting reads as Gold), with an amber ring for how far along it is. A hidden feat is plain stone with a question mark until found.
-- **Colours** are only `var(--art-…)`, mapped in `app.css` to the theme's tokens. Every piece carries `data-theme="dark"`, so the metals are the Dusk ones in either theme, as a coin looks the same on any table.
+- **Locked and won.** A piece not yet won keeps its metal, dimmed (`.art.is-locked`: half the colour, four-fifths the light), so a Gold waiting reads as Gold and looks worth having, with an amber ring for how far along it is. A hidden feat is plain stone with a question mark until found.
+- **Ribbons** carry lettering too small to read under 96px, so `Art` leaves the ribbon off below that size (`ribbon: false`); the widgets and the cards keep it.
+- **Colours** are only `var(--art-…)`, mapped in `styles/art.css` to the theme's tokens. Every piece carries `data-theme="dark"`, so the metals are the Dusk ones in either theme, as a coin looks the same on any table.
 - **The reveal.** A new rank, and every badge rarer than Bronze, is struck in its own card the moment it is won (`ArtCard.svelte`), one after another if several come at once. Bronze badges, which come often early on, are told by the toast. Any medal or emblem opens the same card to say what it takes, how far along it is and what it gives.
 
 `tests/unit/art.test.ts` checks that all 25 emblems and 138 medals are distinct, that every achievement has a family glyph, and that no piece uses a literal colour.

@@ -235,15 +235,17 @@ export interface ArtOptions {
   locked?: boolean;
   /** Makes gradient ids unique when many medals share a page. */
   uid?: string;
+  /** The ribbon with the target or numeral; too small to read under 96px, so left off there. */
+  ribbon?: boolean;
 }
 
 /** The medal of one achievement, as an SVG string. A hidden feat not yet found shows only a question. */
-export function badgeArt(a: Achievement, { locked = false, uid = a.id }: ArtOptions = {}): string {
+export function badgeArt(a: Achievement, { locked = false, uid = a.id, ribbon: withRibbon = true }: ArtOptions = {}): string {
   const masked = locked && a.isHidden;
   // A locked medal keeps a hint of its metal (the CSS dims it), so a Gold
   // waiting reads as Gold; a hidden feat is plain stone.
   const metal: Metal = masked ? 'stone' : METAL_OF[a.tier];
-  const label = masked ? '' : badgeLabel(a);
+  const label = masked || !withRibbon ? '' : badgeLabel(a);
   const inner = a.tier === 'MYTHIC' ? 34 : 36;
   return (
     svgOpen(masked ? '?' : a.title, locked ? ' is-locked' : '') +
@@ -327,7 +329,7 @@ function emblem(era: number, uid: string, metal: Metal): string {
 }
 
 /** The emblem of one Milestone Rank, as an SVG string. */
-export function rankArt(rank: Rank, { locked = false, uid = `rank${rank.index}` }: ArtOptions = {}): string {
+export function rankArt(rank: Rank, { locked = false, uid = `rank${rank.index}`, ribbon: withRibbon = true }: ArtOptions = {}): string {
   const metal: Metal = ERA_METAL[rank.era - 1] ?? 'myth';
   const inner = rank.era === 3 ? 26 : rank.era === 2 ? 30 : 32;
   const cy = rank.era === 3 ? 54 : rank.era === 4 ? 64 : 60;
@@ -345,7 +347,7 @@ export function rankArt(rank: Rank, { locked = false, uid = `rank${rank.index}` 
     guilloche(seed(`rank-${rank.index}`), inner - 4, metal, cy) +
     `<g style="opacity:${locked ? 0.55 : 1}">${glyph(RANK_GLYPHS[rank.index - 1] ?? 'star', metal, inner * 1.05, cy - 3)}</g>` +
     pips +
-    ribbon(rank.numeral, metal, rank.era === 3 ? 100 : 98).replace('url(#RIB)', `url(#${uid}r)`) +
+    (withRibbon ? ribbon(rank.numeral, metal, rank.era === 3 ? 100 : 98).replace('url(#RIB)', `url(#${uid}r)`) : '') +
     (locked ? '' : `<ellipse cx="46" cy="${cy - 22}" rx="12" ry="5" transform="rotate(-30 46 ${cy - 22})" style="fill:${v(metal, 'hi')};opacity:.16"/>`) +
     '</svg>'
   );
