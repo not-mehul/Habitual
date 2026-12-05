@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Stepper } from 'dusk-dawn';
   // Your plan, set now and then rather than looked at every day: the Daily
   // XP Goal, Vacation Mode and the title you wear. Opened from the profile.
   import { titleInfo } from '../domain/titles';
@@ -11,7 +12,6 @@
   import Icon from './ui/Icon.svelte';
   import SectionHead from './ui/SectionHead.svelte';
   import Sheet from './ui/Sheet.svelte';
-  import Stepper from './ui/Stepper.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
   const p = $derived(habitual.profile);
@@ -59,7 +59,7 @@
 <Sheet title={t('plan.title')} {onclose}>
   <SectionHead title={t('goal.title')} />
   <div class="goal-panel">
-    <Stepper id="goalStepper" value={goalShown} min={MIN_DAILY_GOAL} max={MAX_DAILY_GOAL} step={25} label={t('goal.title')} unit=" XP" onchange={(v) => (goalDraft = v)} />
+    <Stepper id="goalStepper" value={goalShown} min={MIN_DAILY_GOAL} max={MAX_DAILY_GOAL} step={25} label={t('goal.title')} unit="XP" onchange={(v) => (goalDraft = v)} />
     <p class="field-hint">{p.firstActivityDate === null ? t('goal.hintNow') : t('goal.hintTomorrow')}</p>
     {#if p.pendingDailyXPGoal !== null && goalDraft === null}
       <p class="notice" role="status"><Icon name="clock" /><span class="notice-text"><span class="notice-title">{t('goal.pending', { goal: p.pendingDailyXPGoal })}</span></span></p>

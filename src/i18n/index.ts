@@ -4,6 +4,7 @@
 // new file with the same keys, picked by detectLocale.
 // ============================================================
 
+import { eyebrowDate } from 'dusk-dawn/dates';
 import en from './en';
 
 export type MessageKey = keyof typeof en;
@@ -40,6 +41,12 @@ export const n = (value: number) => numberFormat.format(value);
 export function longDate(date: string): string {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   return new Date(y, m - 1, d).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+/** The header's eyebrow (style.md §8.8): "Saturday 5 December", day first. */
+export function eyebrow(date: string): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return eyebrowDate(new Date(y, m - 1, d), LOCALE);
 }
 
 /** "1 Dec" */

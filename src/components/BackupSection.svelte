@@ -3,6 +3,7 @@
   // folder, how often, Back up now or Stop, and the status line; then a
   // copy to keep, and restoring from a file or the folder through a
   // preview that asks before anything is replaced.
+  import { fitSegments } from 'dusk-dawn';
   import { BackupError, type ReadBackup } from '../domain/backup';
   import { completionsCsv } from '../domain/csv';
   import { saveCopy as saveFile } from '../platform/output';
@@ -153,7 +154,7 @@
   {/if}
 
   <span class="t-field-label every-label" id="backupEveryLabel">{t('backup.every')}</span>
-  <div class="segmented full" role="radiogroup" aria-labelledby="backupEveryLabel">
+  <div class="segmented full" role="radiogroup" aria-labelledby="backupEveryLabel" use:fitSegments>
     {#each EVERY as opt (opt.value)}
       <button type="button" role="radio" aria-checked={settings.autoBackup === opt.value} data-every={opt.value} onclick={() => void habitual.updateSettings({ autoBackup: opt.value })}>
         {t(opt.key)}

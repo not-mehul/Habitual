@@ -153,20 +153,7 @@
   color: var(--accent-amber);
 }
 
-/* The search over every task: a field with its icon inside. */
+/* The search over every task (the package's .search-field, §8.6). */
 .search-field {
-  position: relative;
-  display: block;
   margin-bottom: var(--space-3);
-}
-.search-field .icon {
-  position: absolute;
-  top: 50%;
-  left: var(--space-3);
-  transform: translateY(-50%);
-  color: var(--text-dim);
-  pointer-events: none;
-}
-.search-field .input {
-  padding-left: 2.5rem;
 }

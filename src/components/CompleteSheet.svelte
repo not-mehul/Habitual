@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Stepper } from 'dusk-dawn';
   // Completing a duration task: how long did it take? The minutes are
   // credited at 2 XP each, up to three hours (build guide §3.1).
   import { computeXP, DURATION_CAP_MINUTES } from '../domain/progression';
@@ -7,7 +8,6 @@
   import { habitual } from '../state/habitual.svelte';
   import { ui } from '../state/ui.svelte';
   import Sheet from './ui/Sheet.svelte';
-  import Stepper from './ui/Stepper.svelte';
 
   let { taskId }: { taskId: string } = $props();
   const task = $derived(habitual.task(taskId));
@@ -39,7 +39,7 @@
     <p class="t-card-title">{task.title}</p>
     <div class="field">
       <span class="t-field-label" id="minutesLabel">{t('complete.minutes')}</span>
-      <Stepper id="minutesStepper" value={minutes} min={1} max={DURATION_CAP_MINUTES} step={5} label={t('complete.minutes')} unit=" min" onchange={(v) => (minutes = v)} />
+      <Stepper id="minutesStepper" value={minutes} min={1} max={DURATION_CAP_MINUTES} step={5} label={t('complete.minutes')} unit="min" onchange={(v) => (minutes = v)} />
       <p class="field-hint">{t('complete.minutesHint')}</p>
     </div>
     <p class="complete-preview">

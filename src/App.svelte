@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { IconTabs, LoadingIndicator, Toast, konami, markStuck, play, secretTaps } from 'dusk-dawn';
-  import { longDate, t, type MessageKey } from './i18n';
+  import { eyebrow, t, type MessageKey } from './i18n';
   import { applyTheme } from './platform/theme';
   import { habitual } from './state/habitual.svelte';
   import { ui, type Tab } from './state/ui.svelte';
@@ -128,7 +128,7 @@
     {:else if ui.tab === 'today'}
       <header class="site-header is-today">
         <div class="site-title">
-          <p class="eyebrow">{longDate(habitual.today)}</p>
+          <p class="eyebrow">{eyebrow(habitual.today)}</p>
           <h1 class="t-section-heading" use:secretTaps={{ count: 7, onunlock: spinLevels }}><em class="title-word" bind:this={titleWord}>{t(greeting(habitual.now))}</em></h1>
           {#if habitual.doc.completions.length === 0}<p class="t-tagline">{t('app.tagline')}</p>{/if}
         </div>

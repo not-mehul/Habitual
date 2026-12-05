@@ -76,10 +76,10 @@
       <button type="button" class="btn-icon sheet-close" aria-label={t('action.close')} title={t('action.close')} onclick={onclose}><Icon name="x" size={20} /></button>
     </div>
   </div>
-  <div class="sheet-body" class:has-foot={!!footer}>
+  <div class="sheet-body">
     {@render children()}
   </div>
-  {#if footer}<div class="sheet-foot">{@render footer()}</div>{/if}
+  {#if footer}<div class="sheet-foot btn-row">{@render footer()}</div>{/if}
 </dialog>
 
 <style>

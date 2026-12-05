@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Stepper } from 'dusk-dawn';
   import { untrack } from 'svelte';
   // A skill's name, icon and freshness window: three questions, so one form.
   import { SKILL_ICONS, skillIcon } from '../domain/icons';
@@ -9,7 +10,6 @@
   import { ui, type SkillFormState } from '../state/ui.svelte';
   import Icon from './ui/Icon.svelte';
   import Sheet from './ui/Sheet.svelte';
-  import Stepper from './ui/Stepper.svelte';
 
   let { state: formState }: { state: SkillFormState } = $props();
   // The form is opened for one task or skill, and keeps its answers while open.
@@ -71,7 +71,7 @@
     </div>
     <div class="field">
       <span class="t-field-label">{t('skill.freshness')}</span>
-      <Stepper id="freshnessStepper" value={freshness} min={3} max={30} label={t('skill.freshness')} unit={' ' + t('unit.days')} onchange={(v) => (freshness = v)} />
+      <Stepper id="freshnessStepper" value={freshness} min={3} max={30} label={t('skill.freshness')} unit={t('unit.days')} onchange={(v) => (freshness = v)} />
       <p class="field-hint">{t('skill.freshnessHint', { count: freshness })}</p>
     </div>
   </form>

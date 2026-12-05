@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { Stepper } from 'dusk-dawn';
   // Step 3: one of the four schedules, and its rule.
   import type { FixedRule, ScheduleMode } from '../../domain/types';
   import { ordinal, t, weekdayLong, weekdayShort, type MessageKey } from '../../i18n';
   import DateField from '../ui/DateField.svelte';
-  import Stepper from '../ui/Stepper.svelte';
   import type { TaskDraft } from './draft.svelte';
 
   let { draft }: { draft: TaskDraft } = $props();
@@ -30,15 +30,15 @@
 <div class="choice-grid" role="radiogroup" aria-label={t('task.schedule')}>
   {#each MODES as m (m.id)}
     <button type="button" class="choice-card" role="radio" aria-checked={draft.mode === m.id} data-mode={m.id} onclick={() => (draft.mode = m.id)}>
-      <span class="choice-word">{t(m.key)}</span>
-      <span class="choice-hint">{t(m.hint)}</span>
+      <span class="choice-card-title">{t(m.key)}</span>
+      <span class="choice-card-text">{t(m.hint)}</span>
     </button>
   {/each}
 </div>
 {#if draft.mode === 'ROLLING'}
   <div class="field">
     <span class="t-field-label">{t('form.everyDays')}</span>
-    <Stepper id="rollingDays" value={draft.rollingDays} min={1} max={365} label={t('form.everyDays')} unit={' ' + t('unit.days')} onchange={(v) => (draft.rollingDays = v)} />
+    <Stepper id="rollingDays" value={draft.rollingDays} min={1} max={365} label={t('form.everyDays')} unit={t('unit.days')} onchange={(v) => (draft.rollingDays = v)} />
   </div>
   <div class="field">
     <label class="t-field-label" for="startDate">{t('form.nextDue')}</label>
@@ -60,7 +60,7 @@
   {:else if draft.fixedKind === 'weeks'}
     <div class="field">
       <span class="t-field-label">{t('form.everyWeeks')}</span>
-      <Stepper value={draft.weeksInterval} min={1} max={52} label={t('form.everyWeeks')} unit={' ' + t('unit.weeks')} onchange={(v) => (draft.weeksInterval = v)} />
+      <Stepper value={draft.weeksInterval} min={1} max={52} label={t('form.everyWeeks')} unit={t('unit.weeks')} onchange={(v) => (draft.weeksInterval = v)} />
     </div>
     <div class="chip-row weekday-row" role="radiogroup" aria-label={t('form.onDay')}>
       {#each WEEK_ORDER as d (d)}
