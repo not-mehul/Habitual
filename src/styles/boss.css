@@ -3,10 +3,42 @@
 .boss-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  border-color: rgba(var(--danger-rgb), 0.4);
-  box-shadow: 0 0 48px rgba(var(--danger-rgb), 0.12);
+  gap: var(--space-3);
+  border-left: 3px solid var(--danger);
 }
+/* The title opens the task; its press area covers the whole head. */
+.boss-head {
+  position: relative;
+}
+.boss-open {
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.boss-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.boss-open:focus-visible {
+  outline: none;
+}
+.boss-open:focus-visible::after {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: inherit;
+}
+.boss-foot > :last-child {
+  margin-left: auto;
+}
+.boss-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .boss-head {
   display: flex;
   align-items: flex-start;

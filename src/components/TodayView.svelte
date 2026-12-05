@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Today, kept simple: the goal as a ring with the streak beside it, one
-  // list of what to do today (overdue first), what can be done any time,
-  // the week ahead folded away, and what was done (with Undo, for today
-  // only). The Energy Filter waits behind one button.
+  // Today, kept simple: the goal as a ring with the XP inside, the streak
+  // and tokens as labelled chips, what slipped past its day in its own quiet
+  // group, what is due today, what can be done any time (folded while there
+  // is due work), the week ahead folded away, and what was done (with Undo,
+  // for today only). The Energy Filter waits behind one small chip.
   import { addDays, daysBetween } from '../domain/dates';
   import { profileProgress, rankForLevel, rankName } from '../domain/progression';
   import Art from './ui/Art.svelte';
@@ -48,7 +49,9 @@
   const rank = $derived(rankForLevel(progress.level));
   let picking = $state(false);
   let filtersOpen = $state(false);
-  let anytimeOpen = $state(true);
+  // Any time stays out of the way while something is due; the person's own choice wins.
+  let anytimeOpen = $state<boolean | null>(null);
+  const anytimeShown = $derived(anytimeOpen ?? todo.length === 0);
   let weekOpen = $state(false);
   const activeFilters = $derived([filter.lowEnergy, filter.dueOnly, filter.rustRecovery, filter.skillIds.length > 0].filter(Boolean).length);
   // The goal ring: r = 52 on a 120 box.
@@ -68,31 +71,27 @@
 <section id="view-today" class="today" aria-labelledby="tab-today">
   <div class="panel day-panel">
     <div class="day-hero">
-      <svg class="goal-ring" class:is-met={met} viewBox="0 0 120 120" aria-hidden="true">
-        <circle class="goal-ring-track" cx="60" cy="60" r="52" />
-        <circle class="goal-ring-fill" cx="60" cy="60" r="52" stroke-dasharray="{RING * Math.min(1, xp / goal)} {RING}" />
-      </svg>
+      <div class="goal-dial">
+        <svg class="goal-ring" class:is-met={met} viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="goal-ring-track" cx="60" cy="60" r="52" />
+          <circle class="goal-ring-fill" cx="60" cy="60" r="52" stroke-dasharray="{RING * Math.min(1, xp / goal)} {RING}" />
+        </svg>
+        <p class="day-xp">
+          <span class="day-xp-value tabular" class:t-emphasized={met}>{n(xp)}</span>
+          <span class="day-of tabular">{t('today.of', { goal: n(goal) })}</span>
+        </p>
+      </div>
       <div class="day-goal">
         <p class="t-field-label">{t('today.goal')}</p>
-        <p class="day-xp"><span class="t-verdict tabular" class:t-emphasized={met}>{n(xp)}</span><span class="day-of">/ {n(goal)} XP</span></p>
         <div class="meter visually-hidden" role="progressbar" aria-label={t('today.goal')} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(xp, goal)}></div>
-        <p class="t-hint">{met ? t('today.goalMet') : t('today.toGo', { xp: n(goal - xp) })}</p>
+        <p class="day-goal-line">{met ? t('today.goalMet') : t('today.toGo', { xp: n(goal - xp) })}</p>
       </div>
     </div>
-    <dl class="day-stats">
-      <div title={t('today.streak')}>
-        <dt class="visually-hidden">{t('today.streak')}</dt>
-        <dd class="tabular"><Icon name="flame" size={16} />{habitual.streak}<span class="day-stat-unit">{t('today.streakUnit', { count: habitual.streak })}</span></dd>
-      </div>
-      <div title={t('token.freezesShort')}>
-        <dt class="visually-hidden">{t('token.freezesShort')}</dt>
-        <dd class="tabular"><Icon name="snowflake" size={16} />{p.tokens.streakFreezes}</dd>
-      </div>
-      <div title={t('token.boostsShort')}>
-        <dt class="visually-hidden">{t('token.boostsShort')}</dt>
-        <dd class="tabular"><Icon name="zap" size={16} />{p.weeklyBoosts.remaining}</dd>
-      </div>
-    </dl>
+    <p class="day-stats">
+      <span class="day-stat"><Icon name="flame" size={16} />{habitual.streak}<span class="day-stat-unit">{t('today.streakUnit', { count: habitual.streak })}</span></span>
+      <span class="day-stat"><Icon name="snowflake" size={16} />{p.tokens.streakFreezes}<span class="day-stat-unit">{t('today.freezes', { count: p.tokens.streakFreezes })}</span></span>
+      <span class="day-stat"><Icon name="zap" size={16} />{p.weeklyBoosts.remaining}<span class="day-stat-unit">{t('today.boosts', { count: p.weeklyBoosts.remaining })}</span></span>
+    </p>
     <button type="button" class="day-level dd-pressable" onclick={() => ui.go('profile')}>
       <Art {rank} size={44} />
       <span class="day-level-text">
@@ -143,10 +142,10 @@
   {#if habitual.tasks.length > 0}
     <div class="energy-bar">
       <div class="energy-row">
-        <button type="button" class="btn btn-muted" id="filterToggle" aria-expanded={filtersOpen || filtering} aria-controls="energyFilter" onclick={() => (filtersOpen = !(filtersOpen || filtering) )}>
-          <Icon name="battery" />{t('filter.energy')}{#if activeFilters}<span class="badge filter-count">{activeFilters}</span>{/if}
+        <button type="button" class="chip tool-chip" id="filterToggle" title={t('filter.energy')} aria-expanded={filtersOpen || filtering} aria-controls="energyFilter" onclick={() => (filtersOpen = !(filtersOpen || filtering))}>
+          <Icon name="battery" />{t('today.filter')}{#if activeFilters}<span class="badge filter-count">{activeFilters}</span>{/if}
         </button>
-        <button type="button" class="btn btn-secondary" id="quickPick" disabled={actionable.length === 0} onclick={() => (picking = true)}><Icon name="shuffle" />{t('pick.button')}</button>
+        <button type="button" class="chip tool-chip" id="quickPick" disabled={actionable.length === 0} onclick={() => (picking = true)}><Icon name="shuffle" />{t('pick.button')}</button>
       </div>
       {#if filtersOpen || filtering}
         <div class="energy-options" id="energyFilter" role="group" aria-label={t('filter.energy')}>
@@ -170,18 +169,23 @@
   {#if habitual.tasks.length === 0}
     <EmptyState icon="list" title={t('today.emptyTitle')} text={t('today.emptyText')} action={t('catalog.open')} onaction={() => (ui.catalogOpen = true)} />
   {:else}
-    <SectionHead level="h2" title={t('today.todo')} count={todo.length || undefined} />
-    {#if todo.length}
-      <ul class="panel task-list" id="todoToday">
+    {#if overdue.length}
+      <SectionHead level="h2" title={t('today.overdue')} count={overdue.length} tone="danger" />
+      <ul class="panel task-list is-overdue" id="overdueToday">
         {#each overdue as task (task.id)}<TaskRow {task} showDue />{/each}
+      </ul>
+    {/if}
+    {#if dueToday.length || !overdue.length}<SectionHead level="h2" title={t('today.todo')} count={dueToday.length || undefined} />{/if}
+    {#if dueToday.length}
+      <ul class="panel task-list" id="todoToday">
         {#each dueToday as task (task.id)}<TaskRow {task} />{/each}
       </ul>
-    {:else if !filtering}
+    {:else if !filtering && !overdue.length}
       <p class="empty-match">{t('today.dueNone')}</p>
     {/if}
     {#if anytime.length}
-      <SectionHead title={t('today.anytime')} count={anytime.length} open={anytimeOpen} ontoggle={() => (anytimeOpen = !anytimeOpen)} />
-      {#if anytimeOpen}
+      <SectionHead id="anytimeToggle" title={t('today.anytime')} count={anytime.length} open={anytimeShown} ontoggle={() => (anytimeOpen = !anytimeShown)} />
+      {#if anytimeShown}
         <ul class="panel task-list">
           {#each anytime as task (task.id)}<TaskRow {task} />{/each}
         </ul>

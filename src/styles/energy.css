@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  margin: var(--space-4) 0 var(--space-2);
+  margin: var(--space-2) 0 0;
 }
 .energy-row {
   display: flex;
@@ -12,8 +12,14 @@
   align-items: center;
   gap: var(--space-3);
 }
-.energy-row .btn:last-child {
+.energy-row > :last-child {
   margin-left: auto;
+}
+.tool-chip {
+  border-radius: var(--corner-full);
+}
+.tool-chip:disabled {
+  opacity: 0.5;
 }
 .filter-count {
   margin-left: var(--space-2);

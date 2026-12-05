@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { onboard } from './helpers';
+import { onboard, openAnytime } from './helpers';
 
 // The artwork: a new rank is struck in its own card, and every medal and
 // emblem opens to say what it takes.
@@ -8,6 +8,7 @@ test('a new rank is revealed with its emblem', async ({ page }) => {
   test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await onboard(page, ['kitchen'], 75);
+  await openAnytime(page);
   await page.removeLocatorHandler(page.locator('#revealNext'));
   const check = page.locator('#view-today .task-row', { hasText: 'Wipe down counters' }).locator('.task-check');
   // 15 XP a time; Rank II comes at level 3. Any rare badge won on the way is passed by.

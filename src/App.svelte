@@ -25,6 +25,11 @@
   import ArtCard from './components/ArtCard.svelte';
 
   type MainTab = Exclude<Tab, 'settings'>;
+  // Today greets by the hour, and names the app only until the first task is done.
+  const greeting = (now: Date): MessageKey => {
+    const h = now.getHours();
+    return h >= 5 && h < 12 ? 'greet.morning' : h >= 12 && h < 17 ? 'greet.afternoon' : h >= 17 && h < 22 ? 'greet.evening' : 'greet.night';
+  };
   const TABS: { id: MainTab; key: MessageKey; icon: Snippet }[] = [
     { id: 'today', key: 'tabs.today', icon: todayIcon },
     { id: 'tasks', key: 'tabs.tasks', icon: tasksIcon },
@@ -96,11 +101,11 @@
         <h1 class="screen-header-title">{t('tabs.settings')}</h1>
       </header>
     {:else if ui.tab === 'today'}
-      <header class="site-header">
+      <header class="site-header is-today">
         <div class="site-title">
           <p class="eyebrow">{longDate(habitual.today)}</p>
-          <h1 class="t-page-title" use:secretTaps={{ count: 7, onunlock: spinLevels }}><em class="title-word" bind:this={titleWord}>Habitual</em></h1>
-          <p class="t-tagline">{t('app.tagline')}</p>
+          <h1 class="t-section-heading" use:secretTaps={{ count: 7, onunlock: spinLevels }}><em class="title-word" bind:this={titleWord}>{t(greeting(habitual.now))}</em></h1>
+          {#if habitual.doc.completions.length === 0}<p class="t-tagline">{t('app.tagline')}</p>{/if}
         </div>
         <div class="screen-header-actions">{@render actions()}</div>
       </header>

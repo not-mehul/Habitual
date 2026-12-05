@@ -29,3 +29,9 @@ export async function onboard(page: Page, domains: string[] = ['kitchen'], goal?
 }
 
 export const toast = (page: Page) => page.locator('.toast').last();
+
+/** Unfolds Today's Any time list, folded while something is due. */
+export async function openAnytime(page: Page): Promise<void> {
+  const toggle = page.locator('#anytimeToggle');
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+}
