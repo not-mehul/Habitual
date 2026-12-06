@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Stepper, draftChanged } from 'dusk-dawn';
   import { untrack } from 'svelte';
   // A skill's name, icon and freshness window: three questions, so one form.
   import { SKILL_ICONS, skillIcon } from '../domain/icons';
@@ -9,20 +10,30 @@
   import { ui, type SkillFormState } from '../state/ui.svelte';
   import Icon from './ui/Icon.svelte';
   import Sheet from './ui/Sheet.svelte';
-  import Stepper from './ui/Stepper.svelte';
 
   let { state: formState }: { state: SkillFormState } = $props();
   // The form is opened for one task or skill, and keeps its answers while open.
   const form = untrack(() => formState);
   const editing = form.mode === 'edit' ? habitual.skill(form.skillId) : undefined;
-  let name = $state(editing?.name ?? '');
-  let icon = $state(editing ? skillIcon(editing.icon) : 'star');
-  let freshness = $state(editing?.freshnessWindowDays ?? 10);
+  // Closed half-filled, the draft goes with Undo, which reopens the form on it (style.md §8.12).
+  const key = form.mode === 'edit' ? `skill:${form.skillId}` : 'skill:new';
+  const blank = { name: editing?.name ?? '', icon: editing ? skillIcon(editing.icon) : 'star', freshness: editing?.freshnessWindowDays ?? 10 };
+  const start = ui.takeDraft<typeof blank>(key) ?? blank;
+  let name = $state(start.name);
+  let icon = $state(start.icon);
+  let freshness = $state(start.freshness);
   const close = () => (ui.skillForm = null);
+  let saved = false;
+  $effect(() => () => {
+    const answers = { name, icon, freshness };
+    if (saved || !draftChanged(blank, answers)) return;
+    ui.discarded(key, answers, () => (ui.skillForm = form));
+  });
 
   async function save() {
     const trimmed = name.trim();
     if (!trimmed) return;
+    saved = true;
     try {
       if (editing) {
         await habitual.updateSkill(editing.id, { name: trimmed, icon, freshnessWindowDays: freshness });
@@ -31,6 +42,8 @@
         const skill = await habitual.createSkill({ name: trimmed, icon, freshnessWindowDays: freshness });
         ui.newSkillId = skill.id;
         ui.notify(t('skill.created', { name: trimmed }), 'success');
+        // Made from the task form, it is that form's to show; else, on the Skills page.
+        if (!ui.taskForm) ui.spotlight(`.skill-card[data-skill="${CSS.escape(skill.id)}"]`);
       }
       close();
       // A contextual egg (style.md §11.3): the boulder rolls back down.
@@ -39,6 +52,7 @@
         hatch('sisyphus', t('egg.sisyphus'));
       }
     } catch (err) {
+      saved = false;
       fail(err);
     }
   }
@@ -71,7 +85,7 @@
     </div>
     <div class="field">
       <span class="t-field-label">{t('skill.freshness')}</span>
-      <Stepper id="freshnessStepper" value={freshness} min={3} max={30} label={t('skill.freshness')} unit={' ' + t('unit.days')} onchange={(v) => (freshness = v)} />
+      <Stepper id="freshnessStepper" value={freshness} min={3} max={30} label={t('skill.freshness')} unit={t('unit.days')} onchange={(v) => (freshness = v)} />
       <p class="field-hint">{t('skill.freshnessHint', { count: freshness })}</p>
     </div>
   </form>

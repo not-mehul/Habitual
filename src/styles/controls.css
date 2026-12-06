@@ -1,48 +1,8 @@
 /* ─── Controls ───────────────────────────────────────────────── */
 
+/* The package's Stepper sits at its own width in a column (§8.6). */
 .stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
   align-self: flex-start;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner-full);
-  background: var(--input-bg);
-}
-.stepper-btn {
-  width: 44px;
-  height: 44px;
-}
-.stepper-btn:disabled {
-  color: var(--text-faint);
-}
-.stepper-value {
-  min-width: 4.5ch;
-  text-align: center;
-  font-family: var(--font-serif);
-  font-size: 1.25rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-heading);
-}
-.stepper-unit {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--text-dim);
-}
-
-.picker-field {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  width: 100%;
-  text-align: left;
-}
-.picker-field .placeholder {
-  font-family: var(--font-serif);
-  font-style: italic;
-  color: var(--text-faint);
 }
 .year-nav {
   display: flex;
@@ -89,71 +49,16 @@
   font-weight: 500;
 }
 
-/* Choice cards (style.md §8.3). */
+/* Choice cards (style.md §8.3): the package's, with room below; a
+   single-choice set is a radiogroup, so the checked card is the picked one. */
 .choice-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
-.choice-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-height: 44px;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--corner-md);
-  background: var(--panel-bg-faint);
-  text-align: left;
-  transition:
-    background-color var(--spring-effects-fast-dur) var(--spring-effects-fast),
-    border-color var(--spring-effects-fast-dur) var(--spring-effects-fast),
-    transform var(--spring-spatial-fast-dur) var(--spring-spatial-fast);
-}
-.choice-card:active {
-  transform: scale(0.98);
-}
-.choice-card[aria-checked='true'],
-.choice-card[aria-pressed='true'] {
+.choice-card[aria-checked='true'] {
   border-color: var(--accent-amber);
   background: rgba(var(--accent-amber-rgb), 0.08);
 }
-.choice-word {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text-heading);
-  font-size: 0.9375rem;
-}
-.choice-word .icon {
-  color: var(--accent-amber);
-}
-.choice-hint {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--text-dim);
-}
 
-/* The step flow (style.md §8.7). */
-.step-rail {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: var(--space-2);
-  margin-bottom: var(--space-5);
-}
-.step-seg {
-  height: 4px;
-  border-radius: var(--corner-full);
-  background: var(--chart-track);
-  transition: background-color var(--spring-effects-default-dur) var(--spring-effects-default);
-}
-.step-seg.is-done {
-  background: var(--accent-amber);
-}
 .t-sheet-question {
   margin-bottom: var(--space-4);
   font-family: var(--font-serif);

@@ -22,15 +22,18 @@
   const tasks = $derived(habitual.tasks.filter((t) => t.skillId === skillId).sort((a, b) => a.title.localeCompare(b.title)));
   const close = () => (ui.skillId = null);
 
+  // Archiving goes at once, with Undo in the toast (style.md §8.12): its XP
+  // and history stay, so nothing needs asking first.
   async function archive(archived: boolean) {
     if (!skill) return;
-    if (archived) {
-      const ok = await ui.confirm({ title: t('skill.archiveTitle', { name: skill.name }), message: t('skill.archiveMessage'), action: t('action.archive') });
-      if (!ok) return;
-    }
+    const { id, name } = skill;
     try {
-      await habitual.archiveSkill(skill.id, archived);
-      ui.notify(archived ? t('skill.archived', { name: skill.name }) : t('skill.restored', { name: skill.name }), 'info');
+      await habitual.archiveSkill(id, archived);
+      ui.notify(
+        archived ? t('skill.archived', { name }) : t('skill.restored', { name }),
+        'info',
+        archived ? { label: t('action.undo'), run: () => void habitual.archiveSkill(id, false).catch(fail) } : undefined,
+      );
       if (archived) close();
     } catch (err) {
       fail(err);

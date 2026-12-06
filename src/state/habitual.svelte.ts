@@ -7,7 +7,7 @@
 
 import { loadDoc, saveDoc } from '../data/doc-store';
 import { emptyDoc } from '../domain/doc';
-import { restoreInto } from '../domain/backup';
+import { mergeInto, restoreInto } from '../domain/backup';
 import * as engine from '../domain/engine';
 import type { EngineEvent, Result } from '../domain/engine';
 import { profileLevel, skillLevel } from '../domain/progression';
@@ -310,6 +310,11 @@ class HabitualState {
    */
   replaceWith(incoming: HabitualDoc) {
     return this.run((doc, now) => engine.reconcile(restoreInto(doc, incoming), now, Math.random));
+  }
+
+  /** Adds what only a backup has (style.md §8.27), keeping this phone's copy of the rest. */
+  mergeWith(incoming: HabitualDoc) {
+    return this.run((doc, now) => engine.reconcile(mergeInto(doc, incoming), now, Math.random));
   }
 
   updateSettings(patch: Partial<Settings>) {

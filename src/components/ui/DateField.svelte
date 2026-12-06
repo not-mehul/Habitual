@@ -53,8 +53,8 @@
 </script>
 
 <button type="button" class="input picker-field" {id} onclick={show}>
-  <span class:placeholder={!value}>{value ? longDate(value) : (placeholder ?? t('date.pick'))}</span>
   <Icon name="calendar" />
+  {#if value}<span class="picker-value">{longDate(value)}</span>{:else}<span class="picker-placeholder">{placeholder ?? t('date.pick')}</span>{/if}
 </button>
 
 {#if open}

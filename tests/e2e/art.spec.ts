@@ -9,14 +9,16 @@ test('a new rank is revealed with its emblem', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await onboard(page, ['kitchen'], 75);
   await openAnytime(page);
-  await page.removeLocatorHandler(page.locator('#revealNext'));
+  await page.removeLocatorHandler(page.locator('dialog:not([inert]) #revealNext'));
+  // The card arriving, not one on its way out.
+  const next = page.locator('dialog:not([inert]) #revealNext');
   const check = page.locator('#view-today .task-row', { hasText: 'Wipe down counters' }).locator('.task-check');
   // 15 XP a time; Rank II comes at level 3. Any rare badge won on the way is passed by.
-  const eyebrow = page.locator('.art-card.is-reveal').locator('xpath=ancestor::dialog').locator('.modal-eyebrow');
+  const eyebrow = page.locator('dialog:not([inert]) .modal-eyebrow');
   for (let i = 0; i < 40; i++) {
-    if (await page.locator('#revealNext').isVisible()) {
+    if (await next.isVisible()) {
       if ((await eyebrow.textContent()) === 'New rank') break;
-      await page.click('#revealNext');
+      await next.click();
     } else {
       await check.click();
     }
@@ -27,7 +29,7 @@ test('a new rank is revealed with its emblem', async ({ page }) => {
   await expect(page.locator('.modal-eyebrow')).toHaveText('New rank');
   await expect(page.locator('#modal-title')).toHaveText('Spark Igniter');
   await expect(card.locator('svg.art')).toHaveAttribute('aria-label', 'Spark Igniter');
-  await page.click('#revealNext');
+  await next.click();
   await expect(card).toHaveCount(0);
 
   await page.click('#tab-profile');

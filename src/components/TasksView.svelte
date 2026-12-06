@@ -2,6 +2,7 @@
   // Every task, grouped by skill under headings that stay in view, with a
   // search, a filter, the catalog, and the archive of finished one-offs and
   // retired chores.
+  import { matchesQuery, queryWords, searchKeys } from 'dusk-dawn';
   import { isDue } from '../domain/schedule';
   import { skillIcon } from '../domain/icons';
   import type { Task } from '../domain/types';
@@ -17,8 +18,9 @@
   let filter = $state<Filter>('all');
   let showArchived = $state(false);
   let query = $state('');
-  const words = $derived(query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean));
-  const found = (task: Task) => words.every((w) => task.title.toLocaleLowerCase().includes(w) || task.notes.toLocaleLowerCase().includes(w));
+  // Every word, in any order, accents ignored (style.md §8.19); "/" finds the box, Escape clears it.
+  const words = $derived(queryWords(query));
+  const found = (task: Task) => matchesQuery(query, task.title, task.notes);
   const FILTERS: { id: Filter; key: 'filter.all' | 'filter.due' | 'filter.boosted' | 'filter.hard' }[] = [
     { id: 'all', key: 'filter.all' },
     { id: 'due', key: 'filter.due' },
@@ -55,7 +57,7 @@
     <label class="search-field">
       <Icon name="search" />
       <span class="visually-hidden">{t('tasks.search')}</span>
-      <input class="input" type="search" id="taskSearch" bind:value={query} placeholder={t('tasks.search')} enterkeyhint="search" autocomplete="off" />
+      <input class="input" type="search" id="taskSearch" bind:value={query} use:searchKeys={{ onclear: () => (query = '') }} placeholder={t('tasks.search')} enterkeyhint="search" autocomplete="off" />
     </label>
     <div class="chip-row filter-row" role="group" aria-label={t('filter.label')}>
       {#each FILTERS as f (f.id)}

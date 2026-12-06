@@ -2,7 +2,8 @@
   // Backup and restore (build guide §12.1), laid out as Ledger's: the
   // folder, how often, Back up now or Stop, and the status line; then a
   // copy to keep, and restoring from a file or the folder through a
-  // preview that asks before anything is replaced.
+  // preview that asks Merge or Replace before anything changes.
+  import { WavyProgress, fitSegments } from 'dusk-dawn';
   import { BackupError, type ReadBackup } from '../domain/backup';
   import { completionsCsv } from '../domain/csv';
   import { saveCopy as saveFile } from '../platform/output';
@@ -79,9 +80,10 @@
     }
   }
 
-  // Restoring: read, preview, then replace on confirmation.
-  let preview = $state<{ read: ReadBackup; fromFolder: boolean } | null>(null);
+  // Restoring: read, preview, then merge or replace on confirmation.
+  let preview = $state.raw<{ read: ReadBackup; fromFolder: boolean } | null>(null);
   let reading = $state(false);
+  let restoring = $state(false);
   const PROBLEM: Record<BackupError['problem'], MessageKey> = {
     'not-json': 'restore.notJson',
     'not-habitual': 'restore.notHabitual',
@@ -118,16 +120,19 @@
       reading = false;
     }
   }
-  async function confirm() {
-    if (!preview) return;
+  async function confirm(mode: 'merge' | 'replace') {
+    if (!preview || restoring) return;
     const { read, fromFolder } = preview;
-    preview = null;
+    restoring = true;
     try {
-      await restore(read, fromFolder);
-      ui.notify(t('restore.done'), 'success');
+      await restore(read, fromFolder, mode);
+      ui.notify(t(mode === 'merge' ? 'restore.merged' : 'restore.done'), 'success');
     } catch (err) {
       console.error('Restore failed:', err);
       ui.notify(t('restore.failed'), 'error');
+    } finally {
+      restoring = false;
+      preview = null;
     }
   }
 </script>
@@ -153,7 +158,7 @@
   {/if}
 
   <span class="t-field-label every-label" id="backupEveryLabel">{t('backup.every')}</span>
-  <div class="segmented full" role="radiogroup" aria-labelledby="backupEveryLabel">
+  <div class="segmented full" role="radiogroup" aria-labelledby="backupEveryLabel" use:fitSegments>
     {#each EVERY as opt (opt.value)}
       <button type="button" role="radio" aria-checked={settings.autoBackup === opt.value} data-every={opt.value} onclick={() => void habitual.updateSettings({ autoBackup: opt.value })}>
         {t(opt.key)}
@@ -182,6 +187,8 @@
       <button type="button" class="btn btn-primary" id="btnBackupNow" disabled={backup.busy} onclick={() => void backUp()}>{t('backup.now')}</button>
     </div>
   {/if}
+  <!-- Long work shows it is going, with words saying what (style.md §8.21). -->
+  {#if backup.busy}<WavyProgress label={t('backup.working')} />{/if}
   <p class="t-hint backup-notice" class:is-warning={shownNotice?.kind === 'err'} id="backupNotice" role="status" aria-live="polite">{shownNotice?.text ?? ''}</p>
 </div>
 
@@ -228,6 +235,7 @@
       <button type="button" class="btn btn-muted" id="btnRestoreFolder" disabled={reading} onclick={fromFolder}>{t('restore.button')}</button>
     </div>
   {/if}
+  {#if reading || restoring}<WavyProgress label={t('restore.working')} />{/if}
   <div class="settings-row">
     <span class="settings-row-icon"><Icon name="shield" /></span>
     <span class="settings-row-text"><span class="settings-row-title">{t('settings.storage')}</span><span class="settings-row-hint">{t('settings.storageHint')}</span></span>
@@ -236,5 +244,5 @@
 </div>
 
 {#if preview}
-  <RestorePreview read={preview.read} onconfirm={confirm} oncancel={() => (preview = null)} />
+  <RestorePreview read={preview.read} busy={restoring} onconfirm={confirm} oncancel={() => !restoring && (preview = null)} />
 {/if}

@@ -8,7 +8,8 @@
   import { ui } from '../state/ui.svelte';
   import Icon from './ui/Icon.svelte';
   import BackupSection from './BackupSection.svelte';
-  import { Select, Switch, TimeField } from 'dusk-dawn';
+  import { Select, Switch, TimeField, reveal } from 'dusk-dawn';
+  import { haptics, setHaptics } from '../state/haptics.svelte';
   import { MAX_DAY_END } from '../domain/dates';
   import { timeOfDay } from '../i18n';
   import type { NotificationToggles } from '../domain/types';
@@ -49,10 +50,11 @@
       <span class="settings-row-text"><span class="settings-row-title">{t('settings.theme')}</span></span>
       <div class="segmented" role="radiogroup" aria-label={t('settings.theme')}>
         {#each THEMES as theme (theme.id)}
-          <button type="button" role="radio" aria-checked={habitual.settings.theme === theme.id} onclick={() => void habitual.updateSettings({ theme: theme.id })}>{t(theme.key)}</button>
+          <button type="button" role="radio" aria-checked={habitual.settings.theme === theme.id} onclick={(e) => void reveal(e.currentTarget, () => habitual.updateSettings({ theme: theme.id }))}>{t(theme.key)}</button>
         {/each}
       </div>
     </div>
+    <Switch id="switchHaptics" checked={haptics.on} label={t('settings.haptics')} hint={t('settings.hapticsHint')} onchange={setHaptics} />
   </div>
 
   <h2 class="t-section-label">{t('settings.habitual')}</h2>

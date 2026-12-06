@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Stepper } from 'dusk-dawn';
   import { SvelteSet } from 'svelte/reactivity';
   // The first run (build guide §4): which parts of life, which starter
   // tasks, and how much makes a good day. One question at a time
@@ -12,7 +13,6 @@
   import { habitual } from '../state/habitual.svelte';
   import CatalogPicker from './CatalogPicker.svelte';
   import Icon from './ui/Icon.svelte';
-  import Stepper from './ui/Stepper.svelte';
 
   let step = $state(0);
   let domains = $state<string[]>([]);
@@ -69,8 +69,9 @@
     <div class="choice-grid" role="group" aria-label={t('onboard.domainsQ')}>
       {#each CATALOG as d (d.key)}
         <button type="button" class="choice-card" aria-pressed={domains.includes(d.key)} data-domain={d.key} onclick={() => toggleDomain(d.key)}>
-          <span class="choice-word"><Icon name={skillIcon(d.icon)} size={18} /> {d.name}</span>
-          <span class="choice-hint">{t('onboard.domainHint', { count: d.tasks.length, days: d.freshnessDays })}</span>
+          <Icon name={skillIcon(d.icon)} size={20} />
+          <span class="choice-card-title">{d.name}</span>
+          <span class="choice-card-text">{t('onboard.domainHint', { count: d.tasks.length, days: d.freshnessDays })}</span>
         </button>
       {/each}
     </div>
@@ -81,14 +82,14 @@
     <div class="choice-grid" role="radiogroup" aria-label={t('onboard.goalQ')}>
       {#each GOALS as g (g.xp)}
         <button type="button" class="choice-card" role="radio" aria-checked={goal === g.xp} onclick={() => (goal = g.xp)}>
-          <span class="choice-word">{g.xp} XP</span>
-          <span class="choice-hint">{t(g.key)}</span>
+          <span class="choice-card-title">{g.xp} XP</span>
+          <span class="choice-card-text">{t(g.key)}</span>
         </button>
       {/each}
     </div>
     <div class="field">
       <span class="t-field-label">{t('onboard.goalExact')}</span>
-      <Stepper id="goalStepper" value={goal} min={MIN_DAILY_GOAL} max={MAX_DAILY_GOAL} step={25} label={t('goal.title')} unit=" XP" onchange={(v) => (goal = v)} />
+      <Stepper id="goalStepper" value={goal} min={MIN_DAILY_GOAL} max={MAX_DAILY_GOAL} step={25} label={t('goal.title')} unit="XP" onchange={(v) => (goal = v)} />
       <p class="field-hint">{t('onboard.goalHint')}</p>
     </div>
   {/if}

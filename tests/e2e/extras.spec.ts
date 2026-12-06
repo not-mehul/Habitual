@@ -62,7 +62,7 @@ test('with Medium Bosses allowed, a Medium task can be the Boss', async ({ page 
   for (const title of ['Seasonal wardrobe rotation', 'Polish/clean shoes']) {
     await page.locator('.task-main', { hasText: title }).click();
     await page.click('#archiveTask');
-    await expect(toast(page)).toContainText('archived');
+    await expect(toast(page)).toContainText('Archived');
   }
   // A week on, in-session (a reload could beat the archives' save): the app's tick settles it.
   await page.clock.fastForward(7 * 24 * 3600_000);

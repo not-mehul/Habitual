@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { onboard } from './helpers';
+import { onboard, toast } from './helpers';
 
 test('the task list searches by title, and its rows carry one line of detail', async ({ page }) => {
   await onboard(page, ['kitchen', 'laundry']);
@@ -53,4 +53,35 @@ test('the first run counts what is chosen beside its way forward', async ({ page
   await expect(bar).toContainText('1 area');
   await page.click('#stepNext');
   await expect(bar).toContainText(/\d+ tasks/);
+});
+
+test('a half-made task closed is discarded, and Undo opens it again where it was', async ({ page }) => {
+  await onboard(page, ['kitchen']);
+  await page.click('#addTask');
+  await page.fill('#taskTitle', 'Descale the kettle');
+  await page.click('#stepNext');
+  await page.getByRole('dialog').locator('.sheet-close').click();
+  await expect(page.locator('#taskTitle')).toHaveCount(0);
+  await expect(toast(page)).toContainText('Discarded your draft.');
+  await toast(page).getByRole('button', { name: 'Undo' }).click();
+  // Back on the step it was left at, with what was typed.
+  await expect(page.locator('[data-tier="MEDIUM"]')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Back' }).click();
+  await expect(page.locator('#taskTitle')).toHaveValue('Descale the kettle');
+});
+
+test('a task’s steps move by their grip, with ↑ and ↓', async ({ page }) => {
+  await onboard(page, ['kitchen']);
+  await page.click('#addTask');
+  await page.fill('#taskTitle', 'Clean the oven');
+  for (let i = 0; i < 4; i++) await page.click('#stepNext');
+  for (const step of ['Racks', 'Door', 'Floor']) {
+    await page.fill('#newSubTask', step);
+    await page.keyboard.press('Enter');
+  }
+  const steps = page.locator('.sub-editor li .input');
+  await page.getByRole('button', { name: 'Move step 3' }).focus();
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => steps.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value))).toEqual(['Racks', 'Floor', 'Door']);
+  await expect(page.getByRole('button', { name: 'Move step 2' })).toBeFocused();
 });

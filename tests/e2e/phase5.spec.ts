@@ -32,8 +32,10 @@ test('a saved copy restores after everything changed', async ({ page }, info) =>
   await page.click('#openSettings');
   await page.setInputFiles('#importFile', file);
   await expect(page.locator('#restorePreview')).toContainText('Completions');
-  await expect(page.locator('#previewMade')).toContainText('on this phone');
-  await page.click('#confirmRestore');
+  await expect(page.locator('#restorePreview .restore-made')).toContainText('on this phone');
+  // Merge keeps this phone's copy of a completion both hold (here, undone); Replace takes the backup's.
+  await page.getByRole('radio', { name: 'Replace' }).click();
+  await page.locator('#restorePreview').getByRole('button', { name: 'Replace' }).click();
   await expect(toast(page)).toContainText('Restored');
   await page.click('#settingsBack');
   await expect(page.locator('#doneToday li')).toHaveCount(1);

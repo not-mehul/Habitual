@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { draftChanged } from 'dusk-dawn';
   import { untrack } from 'svelte';
   // Making a task is a step flow, one question at a time (style.md §8.7);
   // editing one is a single form with the same fields. Each step is its own
@@ -7,7 +8,7 @@
   import { fail } from '../lib/actions';
   import { habitual } from '../state/habitual.svelte';
   import { ui, type TaskFormState } from '../state/ui.svelte';
-  import { STEPS, STEP_TITLE, TaskDraft, type Step } from './task-form/draft.svelte';
+  import { STEPS, STEP_TITLE, TaskDraft, type DraftAnswers, type Step } from './task-form/draft.svelte';
   import DetailsStep from './task-form/DetailsStep.svelte';
   import EffortStep from './task-form/EffortStep.svelte';
   import ScheduleStep from './task-form/ScheduleStep.svelte';
@@ -25,18 +26,37 @@
   let step = $state(0);
   const close = () => (ui.taskForm = null);
 
+  // Closed half-filled, the draft goes with Undo, which reopens the form on it (style.md §8.12).
+  const key = form.mode === 'edit' ? `task:${form.taskId}` : 'task:new';
+  const blank = draft.snapshot();
+  const back = ui.takeDraft<{ answers: DraftAnswers; step: number }>(key);
+  if (back) {
+    draft.restore(back.answers);
+    step = back.step;
+  }
+  let saved = false;
+  $effect(() => () => {
+    const answers = draft.snapshot();
+    if (saved || !draftChanged(blank, answers)) return;
+    const at = step;
+    ui.discarded(key, { answers, step: at }, () => (ui.taskForm = form));
+  });
+
   async function save() {
     if (!draft.valid) return;
     try {
+      saved = true;
       if (editing) {
         await habitual.updateTask(editing.id, draft.input());
         ui.notify(t('task.saved'), 'success');
       } else {
-        await habitual.createTask(draft.input());
+        const task = await habitual.createTask(draft.input());
         ui.notify(t('task.created', { title: draft.title.trim() }), 'success');
+        ui.spotlight(`.task-row[data-task="${CSS.escape(task.id)}"]`);
       }
       close();
     } catch (err) {
+      saved = false;
       fail(err);
     }
   }

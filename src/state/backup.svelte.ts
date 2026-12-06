@@ -145,10 +145,10 @@ export async function exportCopy(): Promise<string | null> {
  * backup is swapped in. Restored from the folder, the folder then holds
  * this phone's copy, so the next backup goes ahead.
  */
-export async function restore(read: ReadBackup, fromFolder: boolean): Promise<void> {
+export async function restore(read: ReadBackup, fromFolder: boolean, mode: 'merge' | 'replace' = 'replace'): Promise<void> {
   const { writeText } = await import('../data/files');
   await writeText(`habitual.before-restore-${moment().toISOString().replace(/[:.]/g, '-')}.json`, JSON.stringify(habitual.doc));
-  await habitual.replaceWith(read.doc);
+  await (mode === 'merge' ? habitual.mergeWith(read.doc) : habitual.replaceWith(read.doc));
   if (fromFolder && backup.on) await backup.now(true).catch((err: unknown) => console.warn('Backup after restore failed:', err));
 }
 

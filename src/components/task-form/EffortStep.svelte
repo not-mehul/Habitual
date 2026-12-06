@@ -13,8 +13,8 @@
 <div class="choice-grid" role="radiogroup" aria-label={t('task.effort')}>
   {#each TIERS as id (id)}
     <button type="button" class="choice-card" role="radio" aria-checked={draft.tier === id} data-tier={id} onclick={() => (draft.tier = id)}>
-      <span class="choice-word">{tierLabel(id)} <span class="t-data-small">{BASE_XP[id]} XP</span></span>
-      <span class="choice-hint">{t(TIER_HINT[id])}</span>
+      <span class="choice-card-title">{tierLabel(id)} <span class="t-data-small">{BASE_XP[id]} XP</span></span>
+      <span class="choice-card-text">{t(TIER_HINT[id])}</span>
     </button>
   {/each}
 </div>

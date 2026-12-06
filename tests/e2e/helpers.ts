@@ -6,10 +6,11 @@ export async function openApp(page: Page, options: { keepReview?: boolean } = {}
     throw err;
   });
   // A new rank or a rare badge is revealed in its own card; tests that aren't about it move on.
+  // A card on its way out (inert while it leaves) is passed by; only the one arriving is clicked.
   await page.addLocatorHandler(
-    page.locator('#revealNext'),
+    page.locator('dialog:not([inert]) #revealNext'),
     async (next) => {
-      while (await next.isVisible()) await next.click();
+      while (await next.first().isVisible()) await next.first().click();
     },
     { noWaitAfter: true },
   );

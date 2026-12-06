@@ -4,7 +4,7 @@
 // ============================================================
 
 import { App as CapacitorApp } from '@capacitor/app';
-import { dismissOverlay } from 'dusk-dawn';
+import { dismissOverlay, setFeel, startFeel, startIconMotion } from 'dusk-dawn';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import { t } from './i18n';
@@ -13,7 +13,9 @@ import { canSnooze } from './domain/engine';
 import { check, snooze } from './lib/actions';
 import { listenForLinks } from './platform/incoming';
 import { listenForReminders, notifyBossSpawned, syncNotifications, type ReminderAction } from './platform/notifications';
+import { selectTick, successTick, tick } from './platform/haptics';
 import { applyTheme } from './platform/theme';
+import { haptics } from './state/haptics.svelte';
 import { refreshWidgets, takeWidgetTicks } from './platform/widget';
 import { habitual } from './state/habitual.svelte';
 import { backup } from './state/backup.svelte';
@@ -73,6 +75,12 @@ async function start(): Promise<void> {
   // Apply preferences before the first paint; App.svelte keeps them in sync afterwards.
   applyTheme(habitual.settings.theme);
   document.documentElement.lang = 'en';
+
+  // Haptics (style.md §11.4): a tick on choices and on a task done, a buzz on
+  // milestones, all off with the switch in Settings. Icons move when pressed (§11.5).
+  setFeel({ driver: { select: selectTick, tick, success: successTick }, enabled: () => haptics.on });
+  startFeel(document);
+  startIconMotion(document);
 
   mount(App, { target: document.getElementById('app')! });
   // An unreadable document was moved aside and a new one started: say so.
