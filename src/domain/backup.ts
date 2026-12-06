@@ -16,7 +16,7 @@
 // phone's.
 // ============================================================
 
-import { SCHEMA_VERSION, migrate } from './doc';
+import { SCHEMA_VERSION, auditTotals, migrate } from './doc';
 import { profileLevel, rankName } from './progression';
 import type { HabitualDoc, Settings } from './types';
 
@@ -179,4 +179,48 @@ export function restoreInto(current: HabitualDoc, incoming: HabitualDoc): Habitu
   const settings = { ...incoming.settings };
   for (const key of DEVICE_KEYS) (settings as Record<string, unknown>)[key] = current.settings[key];
   return { ...incoming, settings: { ...settings, onboarded: true } };
+}
+
+/** Adds what only `more` has to `list`, matched by `key`; what both have stays as `list` has it. */
+function addMissing<T>(list: readonly T[], more: readonly T[], key: (item: T) => string): T[] {
+  const have = new Set(list.map(key));
+  return [...list, ...more.filter((item) => !have.has(key(item)))];
+}
+
+/**
+ * The document a Merge leaves (style.md §8.27): everything on this phone,
+ * plus the skills, tasks, completions, days and badges only the backup has.
+ * Where both hold the same thing, this phone's copy stays. XP is summed
+ * again from the merged completions, and the records that only grow (the
+ * longest streaks, the highest rank, titles) keep the larger of the two.
+ */
+export function mergeInto(current: HabitualDoc, incoming: HabitualDoc): HabitualDoc {
+  const here = current.profile;
+  const there = incoming.profile;
+  const achievements = { ...incoming.achievements, ...current.achievements };
+  const merged: HabitualDoc = {
+    ...current,
+    skills: addMissing(current.skills, incoming.skills, (s) => s.id),
+    tasks: addMissing(current.tasks, incoming.tasks, (task) => task.id),
+    completions: addMissing(current.completions, incoming.completions, (r) => r.id).sort((a, b) =>
+      a.completedAtTimestamp.localeCompare(b.completedAtTimestamp),
+    ),
+    dailySummaries: addMissing(current.dailySummaries, incoming.dailySummaries, (d) => d.date).sort((a, b) => a.date.localeCompare(b.date)),
+    bossProjectHistory: addMissing(current.bossProjectHistory, incoming.bossProjectHistory, (b) => b.id),
+    achievements,
+    profile: {
+      ...here,
+      bonusXP: Math.max(here.bonusXP, there.bonusXP),
+      highestRankReached: Math.max(here.highestRankReached, there.highestRankReached),
+      paragonTiersRewarded: Math.max(here.paragonTiersRewarded, there.paragonTiersRewarded),
+      unlockedTitleIds: [...new Set([...here.unlockedTitleIds, ...there.unlockedTitleIds])],
+      longestStreak: Math.max(here.longestStreak, there.longestStreak),
+      longestZeroRustStreak: Math.max(here.longestZeroRustStreak, there.longestZeroRustStreak),
+      longestBossWinStreak: Math.max(here.longestBossWinStreak, there.longestBossWinStreak),
+      firstActivityDate:
+        [here.firstActivityDate, there.firstActivityDate].filter((d): d is string => !!d).sort()[0] ?? null,
+    },
+    settings: { ...current.settings, onboarded: true },
+  };
+  return auditTotals(merged);
 }

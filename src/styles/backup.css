@@ -31,31 +31,3 @@
 .file-button.is-busy {
   opacity: 0.6;
 }
-.preview-table {
-  width: 100%;
-  margin: var(--space-4) 0;
-  border-collapse: collapse;
-  font-size: 0.9375rem;
-}
-.preview-table th,
-.preview-table td {
-  padding: var(--space-2) var(--space-2);
-  border-bottom: 1px solid var(--border-faint);
-  text-align: left;
-  vertical-align: top;
-}
-.preview-table thead th {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 400;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-.preview-table tbody th {
-  font-weight: 400;
-  color: var(--text-dim);
-}
-.preview-table td {
-  color: var(--text-heading);
-}

@@ -1,6 +1,6 @@
 <script lang="ts">
   // Step 5: the checklist, up to three reminders and notes.
-  import { TimeField } from 'dusk-dawn';
+  import { TimeField, reorder } from 'dusk-dawn';
   import { MAX_REMINDERS } from '../../domain/engine-input';
   import { t } from '../../i18n';
   import Icon from '../ui/Icon.svelte';
@@ -12,12 +12,14 @@
 <div class="field">
   <span class="t-field-label">{t('task.checklist')}</span>
   {#if draft.subTasks.length}
-    <ul class="sub-editor">
+    <!-- Drag a step by its grip, or focus the grip and press ↑ ↓; the buttons stay (style.md §8.26). -->
+    <ul class="sub-editor" use:reorder={{ onmove: (from, to) => draft.moveSub(from, to) }}>
       {#each draft.subTasks as sub, i (sub.id)}
         <li>
+          <button type="button" class="btn-icon dd-grip" aria-label={t('form.moveSub', { n: i + 1 })}><Icon name="grip" /></button>
           <input class="input" bind:value={sub.title} aria-label={t('form.subTask', { n: i + 1 })} />
-          <button type="button" class="btn-icon" aria-label={t('action.moveUp')} disabled={i === 0} onclick={() => draft.moveSub(i, -1)}><Icon name="arrowUp" /></button>
-          <button type="button" class="btn-icon" aria-label={t('action.moveDown')} disabled={i === draft.subTasks.length - 1} onclick={() => draft.moveSub(i, 1)}><Icon name="arrowDown" /></button>
+          <button type="button" class="btn-icon" aria-label={t('action.moveUp')} disabled={i === 0} onclick={() => draft.moveSub(i, i - 1)}><Icon name="arrowUp" /></button>
+          <button type="button" class="btn-icon" aria-label={t('action.moveDown')} disabled={i === draft.subTasks.length - 1} onclick={() => draft.moveSub(i, i + 1)}><Icon name="arrowDown" /></button>
           <button type="button" class="btn-icon" aria-label={t('action.remove')} onclick={() => draft.removeSub(sub.id)}><Icon name="x" /></button>
         </li>
       {/each}

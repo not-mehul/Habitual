@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { IconTabs, LoadingIndicator, Toast, konami, markStuck, play, secretTaps } from 'dusk-dawn';
+  import { IconTabs, LoadingIndicator, Toast, axisStage, konami, markStuck, play, secretTaps } from 'dusk-dawn';
   import { eyebrow, t, type MessageKey } from './i18n';
   import { applyTheme } from './platform/theme';
   import { habitual } from './state/habitual.svelte';
@@ -26,6 +26,8 @@
   import { reviewDue } from './domain/review';
   import GuideSheet from './components/GuideSheet.svelte';
   import ArtCard from './components/ArtCard.svelte';
+  import IdleDock from './components/ui/IdleDock.svelte';
+  import IdleTally from './components/IdleTally.svelte';
 
   type MainTab = Exclude<Tab, 'settings'>;
   // Today greets by the hour, and names the app only until the first task is done.
@@ -51,10 +53,15 @@
     })),
   );
 
+  const tabIndex = $derived(TABS.findIndex((tab) => tab.id === ui.tab));
   $effect(() => applyTheme(habitual.settings.theme));
   // While a reveal card is up the toast waits, unseen and unexpired, so it
   // neither covers the card's buttons nor runs out its Undo behind it.
   const revealing = $derived(ui.reveals.length > 0);
+  const overlayOpen = $derived(
+    !!(ui.taskId || ui.skillId || ui.taskForm || ui.skillForm || ui.completing || ui.catalogOpen || ui.timerOpen) ||
+      !!(ui.review || ui.guide || ui.badgesOpen || ui.detail || revealing || ui.confirmRequest || ui.picking),
+  );
   $effect(() => (revealing ? ui.holdToast() : undefined));
   // As a new week begins, last week's review is offered once, on Today,
   // when nothing else is open.
@@ -104,7 +111,8 @@
   <div class="glow glow-3"></div>
 </div>
 
-<div class="container">
+<!-- .dd-screen: what slides going to Settings and back (style.md §11.2). -->
+<div class="container dd-screen">
   {#if habitual.status === 'loading'}
     <p class="visually-hidden" role="status">{t('status.loading')}</p>
   {:else if habitual.status === 'failed'}
@@ -149,6 +157,11 @@
     {/if}
 
     <main>
+      {#if ui.tab === 'settings'}
+        <SettingsView />
+      {:else}
+      <!-- Tabs slide in from the side they are on (style.md §11.2). -->
+      <div use:axisStage={tabIndex}>
       {#if ui.tab === 'today'}
         <TodayView />
       {:else if ui.tab === 'tasks'}
@@ -163,8 +176,8 @@
         {/await}
       {:else if ui.tab === 'profile'}
         <ProfileView />
-      {:else}
-        <SettingsView />
+      {/if}
+      </div>
       {/if}
     </main>
 
@@ -199,6 +212,9 @@
     </div>
   </Modal>
 {/if}
+
+<!-- Left alone a while, a tally to keep (style.md §11.3); never over a sheet or a running timer. -->
+<IdleDock label={t('idle.label')} disabled={overlayOpen}><IdleTally /></IdleDock>
 
 <!-- Out of the way while a reveal card is up (it would cover the card's buttons); held, not lost. -->
 <Toast toast={revealing ? null : ui.toast} onpause={() => ui.pauseToast()} onresume={() => ui.resumeToast()} onaction={() => ui.actOnToast()} />

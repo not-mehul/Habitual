@@ -8,7 +8,7 @@ import { habitual } from '../state/habitual.svelte';
 import { ui, type ToastAction } from '../state/ui.svelte';
 import { cheer } from './delight';
 import type { LocalDate } from '../domain/dates';
-import { tick } from '../platform/haptics';
+import { tick } from 'dusk-dawn';
 
 const dayName = (date: LocalDate) => {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
@@ -93,6 +93,7 @@ export function announceCompletion(xp: number, title: string, events: readonly E
   const gained = t('complete.toast', { xp, title });
   const action: ToastAction = { label: t('action.undo'), run: undo };
   ui.notify(line ? `${gained} ${line.message}` : gained, line?.celebrate ? 'celebrate' : 'success', action);
-  tick(!!line?.celebrate);
+  // A tick under the thumb, or the milestone's buzz (which cheer plays).
   if (line?.celebrate) cheer(origin);
+  else tick();
 }

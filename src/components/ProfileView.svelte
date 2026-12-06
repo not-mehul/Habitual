@@ -3,6 +3,7 @@
   // the tokens as small chips that explain themselves, the badges won and
   // nearly won, the ranks in a strip, and the record (only what has begun).
   // The plan (goal, vacation, title) waits in its own sheet.
+  import { countUp } from 'dusk-dawn';
   import { ERAS, nextRank, profileProgress, profileXPForLevel, rankForLevel, rankName, RANKS } from '../domain/progression';
   import { titleInfo } from '../domain/titles';
   import { ACHIEVEMENTS } from '../domain/achievements';
@@ -174,7 +175,7 @@
   {#if record.length}
     <dl class="hairline-grid stat-grid is-compact">
       {#each record as [value, key] (key)}
-        <div class="stat-tile"><dd class="tabular">{n(value)}</dd><dt class="t-field-label">{t(key)}</dt></div>
+        <div class="stat-tile"><dd class="tabular" use:countUp={{ value, format: n }}>{n(value)}</dd><dt class="t-field-label">{t(key)}</dt></div>
       {/each}
     </dl>
   {:else}

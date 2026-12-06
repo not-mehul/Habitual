@@ -1,5 +1,7 @@
 // Navigation and transient UI state shared between components.
 
+import { navigate, showNew } from 'dusk-dawn';
+import { t } from '../i18n';
 import type { IsoWeek } from '../domain/dates';
 import { NO_FILTER, type EnergyFilter } from '../domain/filters';
 import type { GuideSection } from '../lib/guide';
@@ -76,6 +78,50 @@ class UiState {
   reveals = $state.raw<ArtRef[]>([]);
   /** A skill just made from inside the task form, for the form to pick. */
   newSkillId = $state<string | null>(null);
+
+  private drafts = new Map<string, unknown>();
+
+  /**
+   * A form closed with something typed and not saved: it goes, with Undo,
+   * which keeps the draft for the form to take and reopens it (style.md §8.12).
+   */
+  discarded(key: string, draft: unknown, reopen: () => void): void {
+    this.notify(t('draft.discarded'), 'info', {
+      label: t('action.undo'),
+      run: () => {
+        this.drafts.set(key, draft);
+        reopen();
+      },
+    });
+  }
+
+  /** The draft Undo brought back for this form, once. */
+  takeDraft<T>(key: string): T | undefined {
+    const draft = this.drafts.get(key) as T | undefined;
+    this.drafts.delete(key);
+    return draft;
+  }
+
+  /**
+   * Brings something just made into view, with a glow (style.md §11.2),
+   * once the sheet it was made in has gone: in the sheet still open under
+   * it if it shows there (a skill's tasks), else on the page.
+   */
+  spotlight(selector: string): void {
+    if (typeof document === 'undefined') return;
+    const open = () => document.querySelectorAll('dialog[open]').length;
+    const before = open();
+    let frames = 0;
+    const land = () => {
+      if (open() >= before && before > 0 && ++frames < 90) {
+        requestAnimationFrame(land);
+        return;
+      }
+      const shown = [...document.querySelectorAll<HTMLElement>(selector)].filter((el) => el.getClientRects().length > 0);
+      showNew(shown.at(-1));
+    };
+    requestAnimationFrame(land);
+  }
   toast = $state.raw<Toast | null>(null);
   confirmRequest = $state.raw<ConfirmRequest | null>(null);
   /** Overlays (dialogs, popups) register here so the Android back button can close them. */
@@ -158,10 +204,23 @@ class UiState {
   /** Where Settings, a secondary screen, goes back to. */
   private returnTo: Exclude<Tab, 'settings'> = 'today';
 
+  /**
+   * Shows a section. Settings slides in, a screen deeper, and back out
+   * (style.md §11.2); between the main tabs the content slides on its own
+   * (axisStage in App).
+   */
   go(tab: Tab): void {
-    if (tab === 'settings' && this.tab !== 'settings') this.returnTo = this.tab;
-    this.tab = tab;
-    globalThis.scrollTo?.({ top: 0 });
+    const from = this.tab;
+    if (tab === from) {
+      globalThis.scrollTo?.({ top: 0 });
+      return;
+    }
+    if (tab === 'settings') this.returnTo = from as Exclude<Tab, 'settings'>;
+    const direction = tab === 'settings' ? 'forward' : from === 'settings' ? 'back' : 'none';
+    void navigate(direction, () => {
+      this.tab = tab;
+      globalThis.scrollTo?.({ top: 0 });
+    });
   }
 
   /** Leaves Settings for the section it was opened from. */

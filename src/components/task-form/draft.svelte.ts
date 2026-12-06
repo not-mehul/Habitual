@@ -17,6 +17,12 @@ export const STEP_TITLE: Record<Step, MessageKey> = {
   details: 'form.detailsQ',
 };
 
+const ANSWERS = [
+  'title', 'skillId', 'tier', 'mode', 'fixedKind', 'weekdays', 'weeksInterval', 'weeksDay', 'monthDay',
+  'monthInterval', 'rollingDays', 'startDate', 'timeMode', 'estimate', 'target', 'notes', 'subTasks', 'newSub', 'reminders',
+] as const;
+export type DraftAnswers = Pick<TaskDraft, (typeof ANSWERS)[number]>;
+
 export class TaskDraft {
   /** The day the form opened, under the "Day ends at" setting. */
   readonly today = habitual.today;
@@ -66,6 +72,18 @@ export class TaskDraft {
     this.reminders = $state(editing ? [...editing.reminderTimes] : []);
   }
 
+  /** The answers as plain data: to tell whether anything was typed, and to bring them back after Undo. */
+  snapshot(): DraftAnswers {
+    const out = {} as Record<string, unknown>;
+    for (const key of ANSWERS) out[key] = $state.snapshot(this[key]);
+    return out as DraftAnswers;
+  }
+
+  /** Puts back answers a snapshot kept. */
+  restore(answers: DraftAnswers): void {
+    Object.assign(this, answers);
+  }
+
   /** Adds a reminder, an hour after the last (9:00 for the first). */
   addReminder(): void {
     const last = this.reminders.at(-1);
@@ -96,11 +114,12 @@ export class TaskDraft {
     this.newSub = '';
   }
 
-  moveSub(i: number, by: number): void {
-    const j = i + by;
-    if (j < 0 || j >= this.subTasks.length) return;
+  /** Moves a step from one place to another (the buttons, the grip, or ↑ ↓ on the grip). */
+  moveSub(from: number, to: number): void {
+    if (from === to || to < 0 || to >= this.subTasks.length) return;
     const next = [...this.subTasks];
-    [next[i], next[j]] = [next[j]!, next[i]!];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved!);
     this.subTasks = next;
   }
 

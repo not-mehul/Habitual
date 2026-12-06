@@ -1,21 +1,28 @@
 <script lang="ts">
-  // The Restore Preview (build guide §12.1 step 4): the backup beside what
-  // is on this phone, and nothing replaced until the person says so.
+  // The Restore Preview (build guide §12.1 step 4, style.md §8.27): the
+  // backup beside what is on this phone, then Merge or Replace. The table
+  // and the choice are the package's; this fills in Habitual's rows.
   import { summarize, type ReadBackup } from '../domain/backup';
   import { longDate, n, t, timeOfDay } from '../i18n';
   import { habitual } from '../state/habitual.svelte';
+  import { RestorePreview } from 'dusk-dawn';
   import Modal from './ui/Modal.svelte';
 
-  let { read, onconfirm, oncancel }: { read: ReadBackup; onconfirm: () => void; oncancel: () => void } = $props();
+  let {
+    read,
+    busy = false,
+    onconfirm,
+    oncancel,
+  }: { read: ReadBackup; busy?: boolean; onconfirm: (mode: 'merge' | 'replace') => void; oncancel: () => void } = $props();
   const here = $derived(summarize(habitual.doc));
   const theirs = $derived(read.summary);
   const rows = $derived([
-    { key: t('profile.level', { level: '' }).trim(), here: `${here.profileLevel} · ${here.milestoneRank}`, theirs: `${theirs.profileLevel} · ${theirs.milestoneRank}` },
-    { key: t('preview.xp'), here: n(here.totalProfileXP), theirs: n(theirs.totalProfileXP) },
-    { key: t('profile.streak'), here: String(here.currentStreak), theirs: String(theirs.currentStreak) },
-    { key: t('skills.title'), here: String(here.skillCount), theirs: String(theirs.skillCount) },
-    { key: t('preview.completions'), here: n(here.completionCount), theirs: n(theirs.completionCount) },
-    { key: t('preview.badges'), here: String(here.achievementsUnlocked), theirs: String(theirs.achievementsUnlocked) },
+    { label: t('profile.level', { level: '' }).trim(), here: `${here.profileLevel} · ${here.milestoneRank}`, backup: `${theirs.profileLevel} · ${theirs.milestoneRank}` },
+    { label: t('preview.xp'), here: n(here.totalProfileXP), backup: n(theirs.totalProfileXP) },
+    { label: t('profile.streak'), here: String(here.currentStreak), backup: String(theirs.currentStreak) },
+    { label: t('skills.title'), here: String(here.skillCount), backup: String(theirs.skillCount) },
+    { label: t('preview.completions'), here: n(here.completionCount), backup: n(theirs.completionCount) },
+    { label: t('preview.badges'), here: String(here.achievementsUnlocked), backup: String(theirs.achievementsUnlocked) },
   ]);
   const made = $derived(
     read.exportedAt
@@ -28,20 +35,24 @@
 </script>
 
 <Modal title={t('preview.title')} eyebrow={t('preview.eyebrow')} closeLabel={t('action.close')} onclose={oncancel}>
-  <p class="t-body-small" id="previewMade">{made}</p>
-  <table class="preview-table" id="restorePreview">
-    <thead>
-      <tr><th scope="col"><span class="visually-hidden">{t('preview.what')}</span></th><th scope="col">{t('preview.here')}</th><th scope="col">{t('preview.backup')}</th></tr>
-    </thead>
-    <tbody>
-      {#each rows as row (row.key)}
-        <tr><th scope="row">{row.key}</th><td class="tabular">{row.here}</td><td class="tabular">{row.theirs}</td></tr>
-      {/each}
-    </tbody>
-  </table>
-  <p class="field-hint">{t('preview.warning')}</p>
-  <div class="btn-row">
-    <button type="button" class="btn btn-muted" onclick={oncancel}>{t('action.cancel')}</button>
-    <button type="button" class="btn btn-danger" id="confirmRestore" onclick={onconfirm}>{t('preview.restore')}</button>
+  <div id="restorePreview">
+    <RestorePreview
+      made={made}
+      {rows}
+      {busy}
+      labels={{
+        what: t('preview.what'),
+        here: t('preview.here'),
+        backup: t('preview.backup'),
+        mode: t('preview.mode'),
+        merge: t('preview.merge'),
+        replace: t('preview.replace'),
+        mergeHint: t('preview.mergeHint'),
+        replaceHint: t('preview.replaceHint'),
+        cancel: t('action.cancel'),
+      }}
+      {onconfirm}
+      {oncancel}
+    />
   </div>
 </Modal>

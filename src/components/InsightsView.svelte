@@ -10,6 +10,7 @@
 
   // Patterns need history: under a week of active days, say so plainly.
   const WEEK = 7;
+  import { countUp } from 'dusk-dawn';
   import { analytics, heatMonths, type HeatCell, type HeatState } from '../domain/analytics';
   import { longDate, monthLong, n, shortDate, t, weekdayShort, type MessageKey } from '../i18n';
   import { tierLabel } from '../lib/labels';
@@ -133,9 +134,9 @@
     <!-- XP -->
     <SectionHead title={t('insights.xp')} />
     <dl class="hairline-grid stat-grid is-compact">
-      <div class="stat-tile"><dd class="tabular">{n(a.xp.week)}</dd><dt class="t-field-label">{t('xp.week')}</dt></div>
-      <div class="stat-tile"><dd class="tabular">{n(a.xp.thisMonth)}</dd><dt class="t-field-label">{t('xp.thisMonth')}</dt></div>
-      <div class="stat-tile"><dd class="tabular">{n(a.xp.all)}</dd><dt class="t-field-label">{t('xp.all')}</dt></div>
+      <div class="stat-tile"><dd class="tabular" use:countUp={{ value: a.xp.week, format: n }}>{n(a.xp.week)}</dd><dt class="t-field-label">{t('xp.week')}</dt></div>
+      <div class="stat-tile"><dd class="tabular" use:countUp={{ value: a.xp.thisMonth, format: n }}>{n(a.xp.thisMonth)}</dd><dt class="t-field-label">{t('xp.thisMonth')}</dt></div>
+      <div class="stat-tile"><dd class="tabular" use:countUp={{ value: a.xp.all, format: n }}>{n(a.xp.all)}</dd><dt class="t-field-label">{t('xp.all')}</dt></div>
     </dl>
     {#if !thin}<p class="t-hint">{t('xp.averages', { d7: n(a.averages.d7), d30: n(a.averages.d30), d90: n(a.averages.d90) })}</p>{/if}
 
@@ -158,8 +159,8 @@
     {#if timed}
       <SectionHead title={t('insights.time')} />
       <dl class="hairline-grid stat-grid is-compact">
-        <div class="stat-tile"><dd class="tabular">{a.time.timerHoursAll}</dd><dt class="t-field-label">{t('time.hoursAll')}</dt></div>
-        <div class="stat-tile"><dd class="tabular">{a.speed.bonuses}</dd><dt class="t-field-label">{t('speed.bonuses')}</dt></div>
+        <div class="stat-tile"><dd class="tabular" use:countUp={{ value: a.time.timerHoursAll, decimals: Number.isInteger(a.time.timerHoursAll) ? 0 : 1 }}>{a.time.timerHoursAll}</dd><dt class="t-field-label">{t('time.hoursAll')}</dt></div>
+        <div class="stat-tile"><dd class="tabular" use:countUp={{ value: a.speed.bonuses }}>{a.speed.bonuses}</dd><dt class="t-field-label">{t('speed.bonuses')}</dt></div>
       </dl>
       <p class="t-hint">
         {t('speed.line', { xp: n(a.speed.bonusXP), hours: a.speed.savedHours, pct: pct(a.speed.avgSavedPct) })}
@@ -196,8 +197,8 @@
     <!-- Streaks, rust, economy -->
     <SectionHead title={t('insights.streaks')} />
     <dl class="hairline-grid stat-grid is-compact">
-      <div class="stat-tile"><dd class="tabular">{a.streaks.current}</dd><dt class="t-field-label">{t('profile.streak')}</dt></div>
-      <div class="stat-tile"><dd class="tabular">{a.streaks.longest}</dd><dt class="t-field-label">{t('profile.longest')}</dt></div>
+      <div class="stat-tile"><dd class="tabular" use:countUp={{ value: a.streaks.current }}>{a.streaks.current}</dd><dt class="t-field-label">{t('profile.streak')}</dt></div>
+      <div class="stat-tile"><dd class="tabular" use:countUp={{ value: a.streaks.longest }}>{a.streaks.longest}</dd><dt class="t-field-label">{t('profile.longest')}</dt></div>
       <div class="stat-tile"><dd class="tabular">{pct(a.streaks.hitRateAll)}</dd><dt class="t-field-label">{t('streaks.hitRate')}</dt></div>
     </dl>
     <p class="t-hint">{t('streaks.line', { d30: pct(a.streaks.hitRate30), d90: pct(a.streaks.hitRate90), days: a.streaks.goalDays })}</p>
@@ -213,9 +214,9 @@
     {#if a.boss.spawned}
       <SectionHead title={t('insights.boss')} />
       <dl class="hairline-grid stat-grid is-compact">
-        <div class="stat-tile"><dd class="tabular">{a.boss.defeated}</dd><dt class="t-field-label">{t('boss.defeated')}</dt></div>
-        <div class="stat-tile"><dd class="tabular">{a.boss.expired}</dd><dt class="t-field-label">{t('boss.expired')}</dt></div>
-        <div class="stat-tile"><dd class="tabular">{n(a.boss.bonusXP)}</dd><dt class="t-field-label">{t('boss.bonusXP')}</dt></div>
+        <div class="stat-tile"><dd class="tabular" use:countUp={{ value: a.boss.defeated }}>{a.boss.defeated}</dd><dt class="t-field-label">{t('boss.defeated')}</dt></div>
+        <div class="stat-tile"><dd class="tabular" use:countUp={{ value: a.boss.expired }}>{a.boss.expired}</dd><dt class="t-field-label">{t('boss.expired')}</dt></div>
+        <div class="stat-tile"><dd class="tabular" use:countUp={{ value: a.boss.bonusXP, format: n }}>{n(a.boss.bonusXP)}</dd><dt class="t-field-label">{t('boss.bonusXP')}</dt></div>
       </dl>
       <p class="t-hint">{bossLine} {t('boss.winLine', { pct: pct(a.boss.winRate) })}</p>
     {/if}

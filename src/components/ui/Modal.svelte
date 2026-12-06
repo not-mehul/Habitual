@@ -2,7 +2,9 @@
   import Icon from './Icon.svelte';
   // style.md §8.10. A centred card on the native <dialog>, so focus trapping
   // and the inert background come for free.
+  // It fades as it closes (dialogOut).
   import type { Snippet } from 'svelte';
+  import { dialogOut } from 'dusk-dawn';
   import { ui } from '../../state/ui.svelte';
 
   interface Props {
@@ -23,7 +25,9 @@
     return () => {
       release();
       if (dialog.open) dialog.close();
-      if (returnTo?.isConnected) returnTo.focus();
+      // Back to where it was opened from, unless the person has already moved on while it left.
+      const now = document.activeElement;
+      if (returnTo?.isConnected && (!now || now === document.body || dialog.contains(now))) returnTo.focus();
     };
   });
 </script>
@@ -32,6 +36,7 @@
   bind:this={dialog}
   class="modal-dialog"
   aria-labelledby="modal-title"
+  out:dialogOut|global
   onclick={(e) => {
     if (e.target === dialog) onclose();
   }}

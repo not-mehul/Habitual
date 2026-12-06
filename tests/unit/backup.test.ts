@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BackupError, buildBackup, exportName, readBackup, restoreInto, sha256, summarize } from '../../src/domain/backup';
-import { completeTask } from '../../src/domain/engine';
-import { at, started } from './fixtures';
+import { BackupError, buildBackup, exportName, mergeInto, readBackup, restoreInto, sha256, summarize } from '../../src/domain/backup';
+import { completeTask, createSkill, createTask } from '../../src/domain/engine';
+import { at, started, taskInput } from './fixtures';
 
 function withProgress() {
   const fx = started('2026-11-02');
@@ -73,5 +73,29 @@ describe('the save file (§12.1)', () => {
 
   it('names a copy by its date and time', () => {
     expect(exportName(new Date(2026, 10, 28, 21, 9))).toBe('habitual-backup-20261128-2109.json');
+  });
+});
+
+describe('merging a backup (style.md §8.27)', () => {
+  it('adds what only the backup has, keeps this phone\'s copy of the rest, and sums XP again', () => {
+    const base = withProgress();
+    // The backup: one more skill with a task done.
+    const theirs = createSkill(base, { name: 'Garden', icon: 'leaf', freshnessWindowDays: 10 }, at('2026-11-03', 9));
+    let backup = theirs.doc;
+    const task = createTask(backup, taskInput(theirs.value.id, { title: 'Weed' }), at('2026-11-03', 9));
+    backup = completeTask(task.doc, task.value.id, {}, at('2026-11-03', 10)).doc;
+    backup = { ...backup, profile: { ...backup.profile, longestStreak: 9 } };
+    // This phone: renamed its own task meanwhile.
+    const here = { ...base, tasks: base.tasks.map((t) => ({ ...t, title: 'Counters' })) };
+
+    const merged = mergeInto(here, backup);
+    expect(merged.skills.map((s) => s.name)).toEqual(['Kitchen', 'Garden']);
+    expect(merged.tasks.map((t) => t.title)).toEqual(['Counters', 'Weed']);
+    expect(merged.completions).toHaveLength(2);
+    expect(merged.profile.totalProfileXP).toBe(merged.completions.reduce((sum, r) => sum + r.totalXPAwarded, 0) + merged.profile.bonusXP);
+    expect(merged.skills[1]!.totalSkillXP).toBe(merged.completions[1]!.totalXPAwarded);
+    expect(merged.profile.longestStreak).toBe(9);
+    // This phone's device settings stay.
+    expect(merged.settings.backupFolder).toEqual(here.settings.backupFolder);
   });
 });

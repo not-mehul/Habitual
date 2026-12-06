@@ -6,7 +6,7 @@ import { celebrate, createEggs, type CelebrateOptions } from 'dusk-dawn/expressi
 import { t } from '../i18n';
 import { ui } from '../state/ui.svelte';
 
-export const EGGS = ['konami', 'title', 'sisyphus'] as const;
+export const EGGS = ['konami', 'title', 'sisyphus', 'tally'] as const;
 export type Egg = (typeof EGGS)[number];
 
 const eggs = createEggs('habitual', EGGS);
