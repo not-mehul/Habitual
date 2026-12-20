@@ -97,7 +97,7 @@ export function emptyBoss(): BossProjectState {
 }
 
 export function emptyToggles(): NotificationToggles {
-  return { dailyNudge: true, rustWarnings: true, taskReminders: true, bossAlerts: true, quietHours: true };
+  return { dailyNudge: true, morningPlan: true, lastCall: true, rustWarnings: true, taskReminders: true, bossAlerts: true, quietHours: true };
 }
 
 export function emptySettings(): Settings {
@@ -105,6 +105,7 @@ export function emptySettings(): Settings {
     theme: 'system',
     onboarded: false,
     dailyNudgeTime: '19:00',
+    morningPlanTime: '08:30',
     dayEndsAt: 0,
     quietHoursStart: '22:00',
     quietHoursEnd: '07:00',
@@ -116,6 +117,7 @@ export function emptySettings(): Settings {
     bossMediumFallback: false,
     lastReviewedWeek: null,
     seenTips: [],
+    checkInHidden: null,
     deviceId: newId(),
   };
 }
@@ -256,6 +258,7 @@ function readSettings(raw: unknown): Settings {
     theme: oneOf<ThemeSetting>(r.theme, ['system', 'light', 'dark'], 'system'),
     onboarded: bool(r.onboarded),
     dailyNudgeTime: time(r.dailyNudgeTime, base.dailyNudgeTime),
+    morningPlanTime: time(r.morningPlanTime, base.morningPlanTime),
     dayEndsAt: typeof r.dayEndsAt === 'number' && Number.isInteger(r.dayEndsAt) ? Math.min(MAX_DAY_END, Math.max(0, r.dayEndsAt)) : 0,
     quietHoursStart: time(r.quietHoursStart, base.quietHoursStart),
     quietHoursEnd: time(r.quietHoursEnd, base.quietHoursEnd),
@@ -267,6 +270,7 @@ function readSettings(raw: unknown): Settings {
     bossMediumFallback: bool(r.bossMediumFallback),
     lastReviewedWeek: typeof r.lastReviewedWeek === 'string' && /^\d{4}-W\d{2}$/.test(r.lastReviewedWeek) ? r.lastReviewedWeek : null,
     seenTips: arr(r.seenTips).filter((x): x is string => typeof x === 'string'),
+    checkInHidden: typeof r.checkInHidden === 'string' ? r.checkInHidden : null,
     deviceId: str(r.deviceId, base.deviceId),
   };
 }

@@ -17,6 +17,7 @@
   import Icon from './ui/Icon.svelte';
   import TaskRow from './TaskRow.svelte';
   import BossPanel from './BossPanel.svelte';
+  import CheckInCard from './CheckInCard.svelte';
   import TipNotice from './TipNotice.svelte';
   import QuickPick from './QuickPick.svelte';
   import { Select } from 'dusk-dawn';
@@ -147,6 +148,7 @@
     </button>
   {/if}
 
+  <CheckInCard />
   <TipNotice />
   <BossPanel />
 

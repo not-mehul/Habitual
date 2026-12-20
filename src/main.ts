@@ -10,7 +10,7 @@ import App from './App.svelte';
 import { t } from './i18n';
 import { announce } from './lib/announce';
 import { canSnooze } from './domain/engine';
-import { check, snooze } from './lib/actions';
+import { check, snooze, startTimer } from './lib/actions';
 import { listenForLinks } from './platform/incoming';
 import { listenForReminders, notifyBossSpawned, syncNotifications, type ReminderAction } from './platform/notifications';
 import { selectTick, successTick, tick } from './platform/haptics';
@@ -54,6 +54,8 @@ function onReminder(action: ReminderAction, taskId: string): void {
     ui.taskId = task.id;
   } else if (action === 'tomorrow') {
     if (canSnooze(task)) void snooze(task);
+  } else if (action === 'start') {
+    void startTimer(task);
   } else if (task.scheduleMode !== 'REPEATABLE_ANYTIME' && task.lastCompletedDate === habitual.today) {
     ui.notify(t('notify.alreadyDone', { title: task.title }), 'info');
   } else {

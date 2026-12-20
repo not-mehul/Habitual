@@ -254,9 +254,13 @@ export interface BossProjectState {
   rerollsThisBoss: number;
 }
 
-/** The five alert categories (§9), each on or off. */
+/** The alert categories (§9, and the check-ins), each on or off. */
 export interface NotificationToggles {
   dailyNudge: boolean;
+  /** What's due today and the quickest way in, each morning there's something due. */
+  morningPlan: boolean;
+  /** In the day's last hours, while the goal is open and a streak rides on it. */
+  lastCall: boolean;
   rustWarnings: boolean;
   taskReminders: boolean;
   bossAlerts: boolean;
@@ -272,6 +276,8 @@ export interface Settings {
   onboarded: boolean;
   /** HH:MM, when the Daily XP Goal nudge fires if the goal is unmet. */
   dailyNudgeTime: string;
+  /** HH:MM, when the morning plan arrives. */
+  morningPlanTime: string;
   /** Hours after midnight the day ends (0–4): until then, the small hours count as the day before. */
   dayEndsAt: number;
   quietHoursStart: string;
@@ -291,6 +297,8 @@ export interface Settings {
   lastReviewedWeek: IsoWeek | null;
   /** The one-time tips already shown (rust, boss, freeze…). */
   seenTips: string[];
+  /** Today's check-in hidden with "Later", as `date:kind`, so it stays hidden until the day or its kind changes. */
+  checkInHidden: string | null;
   /** This install, so a backup can tell another phone's file from its own. */
   deviceId: string;
 }
