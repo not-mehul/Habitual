@@ -3,6 +3,7 @@
   // its checklist and its history. Edit sits in the header; Mark done is the
   // one main action, at the foot with the timer beside it; Archive is a quiet
   // line at the end. A task that has fallen due can be skipped or snoozed.
+  import { play } from 'dusk-dawn/expressive';
   import { addDays, weekday } from '../domain/dates';
   import { CALENDAR_WEEKS, taskRecord } from '../domain/review';
   import { boostBlock, canSkip, canSnooze } from '../domain/engine';
@@ -155,7 +156,7 @@
         {#each task.subTasks as sub (sub.id)}
           <li>
             <label class="check-row">
-              <input type="checkbox" class="check" checked={sub.isCompleted} disabled={task.isArchived} onchange={() => void habitual.toggleSubTask(task.id, sub.id)} />
+              <input type="checkbox" class="check" checked={sub.isCompleted} disabled={task.isArchived} onchange={(e) => (e.currentTarget.checked && play(e.currentTarget, 'pop'), void habitual.toggleSubTask(task.id, sub.id))} />
               <span>{sub.title}</span>
             </label>
           </li>

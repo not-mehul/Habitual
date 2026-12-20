@@ -1,6 +1,7 @@
 <script lang="ts">
   // The skills: each a part of life, levelling on its own curve, and
   // rusting gently when left alone.
+  import { staggerOnce } from '../lib/motion';
   import { t } from '../i18n';
   import { habitual } from '../state/habitual.svelte';
   import { ui } from '../state/ui.svelte';
@@ -23,7 +24,7 @@
   {#if skills.length === 0}
     <EmptyState icon="award" title={t('skills.emptyTitle')} text={t('skills.emptyText')} action={t('skill.new')} onaction={() => (ui.skillForm = { mode: 'create' })} />
   {:else}
-    <ul class="skill-grid dd-stagger">
+    <ul class="skill-grid" use:staggerOnce={'skills'}>
       {#each skills as skill (skill.id)}<SkillCard {skill} />{/each}
     </ul>
     <p class="t-hint skills-hint">{t('skills.rustHint')}</p>

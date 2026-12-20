@@ -1,5 +1,6 @@
 // The few actions that several screens offer, with their toasts.
 
+import { markTicked } from './motion';
 import { RuleError } from '../domain/engine';
 import { addDays, type LocalDate } from '../domain/dates';
 import type { Task } from '../domain/types';
@@ -48,11 +49,14 @@ export async function undo(recordId: string): Promise<void> {
 }
 
 export async function complete(task: Task, options: { durationSeconds?: number; quickPicked?: boolean } = {}, origin?: Element | null): Promise<boolean> {
+  // A row's own check fills and draws its tick at once, while the work is saved.
+  const untick = origin?.matches('.task-check') ? markTicked(origin) : () => undefined;
   try {
     const { record, events } = await habitual.complete(task.id, options);
     announceCompletion(record.totalXPAwarded, task.title, events, () => void undo(record.id), origin);
     return true;
   } catch (err) {
+    untick();
     fail(err);
     return false;
   }

@@ -3,6 +3,7 @@
   // category, struck for those won and in stone, with the way still to go,
   // for the rest. The hidden feats stay hidden until found. A medal opens
   // its own card.
+  import { staggerOnce } from '../lib/motion';
   import { ACHIEVEMENTS, CATEGORIES, progressOf, type Category } from '../domain/achievements';
   import { facts } from '../domain/facts';
   import { n, t } from '../i18n';
@@ -45,7 +46,7 @@
     {/each}
   </div>
   <SectionHead title={CATEGORIES.find((c) => c.key === category)?.name ?? ''} />
-  <ul class="medal-grid" id="badgeList">
+  <ul class="medal-grid" id="badgeList" use:staggerOnce={'badges'}>
     {#each shown as a (a.id)}
       {@const won = !!habitual.doc.achievements[a.id]}
       {@const masked = a.isHidden && !won}

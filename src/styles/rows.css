@@ -45,9 +45,15 @@
 .task-check .icon {
   position: relative;
 }
-.task-check:hover,
+/* Hover only for a fine pointer (§11.2): on a phone a sticky hover would
+   show a tick on the row that slides up under the finger. */
 .task-check:focus-visible {
   color: var(--accent-amber);
+}
+@media (hover: hover) and (pointer: fine) {
+  .task-check:hover {
+    color: var(--accent-amber);
+  }
 }
 .task-check:active {
   transform: scale(var(--press-scale));

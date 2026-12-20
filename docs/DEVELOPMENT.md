@@ -207,6 +207,14 @@ These go past what the guide asks for, to keep the app working for people who dr
 47. **Up to three reminders** a task (`reminderTimes`, sorted, no repeats, in `src/domain/engine-input.ts`), each its own notification on the days it falls due. An older document's single `reminderTime` becomes a list of one.
 48. **The completions as CSV**, from Backup: one row per completion that wasn't undone, oldest first, with the date, time, task, skill, effort, schedule, minutes, XP and whether it was timed, boosted, a Boss or Quick Picked. A field is quoted when it needs it, and one that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet never runs it as a formula. It's for reading elsewhere; the JSON backup is still the one to restore from.
 49. **Medium Boss Projects** (`bossMediumFallback`, Settings): off, the Boss is only ever Hard, as the guide has it. On, and only when there's no Hard task to draw, a Medium one can be the Boss.
+50. **Motion** (`src/lib/motion.ts`, `src/styles/motion.css`), all one-shot and all off under reduced motion (Svelte transitions run in no time, flourishes and keyframes are skipped), with the toast still saying what happened:
+    - A row's check fills and draws its tick the moment it's pressed; the XP floats up from it (hidden from screen readers) with a small puff, or the milestone's flurry instead when the completion earns one.
+    - A row leaving a list folds up, ease-in and inert on its way; one arriving (Undo, a record joining Done) rises in, and a new Done row draws its tick.
+    - The number in the goal ring counts up as the ring fills; the dial does a `tada` as the goal is met, the streak beats as it grows, the freeze and boost counts pop when they change, the level badge does a `tada` at a new level, and the level and Boss HP meters fill on the slow spring.
+    - The Boss Project panel scales in when it spawns and out when it's beaten; its icon wiggles as its HP drops, and a re-roll flips it. Another Quick Pick flips its card; a sub-task ticked pops.
+    - With the day's due work all done, Today says so with a small sage tick growing in.
+    - Lists settle in one after another the first time they appear in a session (`staggerOnce`), never on a return to the tab. Flourishes play on a change only, never on the first draw.
+    - The check's hover tick is for fine pointers only, so a sticky hover on a phone doesn't show a tick on the row that slides up under the finger.
 
 ## The data format
 

@@ -1,0 +1,99 @@
+/* ─── Motion (style.md §11, src/lib/motion.ts) ────────────────
+   One-shot moments only: nothing here loops, and under reduced
+   motion each is gone, leaving the state it ends in. */
+
+/* A row's check, pressed: it fills amber and its tick draws itself. */
+.task-check.is-ticked {
+  color: var(--on-accent);
+}
+.task-check.is-ticked::before {
+  border-color: var(--accent-amber);
+  background: var(--accent-amber);
+  transition:
+    background-color var(--spring-effects-fast-dur) var(--spring-effects-fast),
+    border-color var(--spring-effects-fast-dur) var(--spring-effects-fast);
+}
+.task-check.is-ticked .icon path {
+  stroke-dasharray: 24;
+  animation: hb-draw 320ms var(--ease-standard) both;
+}
+/* A record just joining Done draws its tick the same way. */
+.done-row.is-new .done-check .icon path {
+  stroke-dasharray: 24;
+  animation: hb-draw 420ms 120ms var(--ease-standard) both;
+}
+@keyframes hb-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The XP a completion earned, rising from where it was won. */
+.xp-float {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent-bright);
+  text-shadow: 0 1px 8px var(--bg-grad-mid, transparent);
+  white-space: nowrap;
+}
+
+/* Meters fill on the slow spring, so earned XP is seen going in. */
+.day-level .meter-fill,
+.boss-hp .meter-fill {
+  transition: width var(--spring-spatial-slow-dur) var(--spring-spatial-slow);
+}
+.day-level-art {
+  display: inline-flex;
+}
+
+/* The day's work all done: a small sage tick that grows in with the line. */
+.all-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.all-clear-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--corner-full);
+  background: var(--accent-sage);
+  color: var(--on-accent);
+  animation: hb-grow var(--spring-spatial-slow-dur) var(--spring-spatial-slow) both;
+}
+.all-clear-mark .icon path {
+  stroke-dasharray: 24;
+  animation: hb-draw 360ms 180ms var(--ease-standard) both;
+}
+@keyframes hb-grow {
+  from {
+    transform: scale(0.2) rotate(-40deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-check.is-ticked .icon path,
+  .done-row.is-new .done-check .icon path,
+  .all-clear-mark,
+  .all-clear-mark .icon path {
+    animation: none;
+  }
+  .day-level .meter-fill,
+  .boss-hp .meter-fill {
+    transition: none;
+  }
+}

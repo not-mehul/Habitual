@@ -2,6 +2,7 @@
   // Every task, grouped by skill under headings that stay in view, with a
   // search, a filter, the catalog, and the archive of finished one-offs and
   // retired chores.
+  import { staggerOnce } from '../lib/motion';
   import { matchesQuery, queryWords, searchKeys } from 'dusk-dawn';
   import { isDue } from '../domain/schedule';
   import { skillIcon } from '../domain/icons';
@@ -67,7 +68,7 @@
 
     {#each groups as group (group.skill.id)}
       <SectionHead icon={skillIcon(group.skill.icon)} title={group.skill.name} count={group.tasks.length} sticky />
-      <ul class="panel task-list">
+      <ul class="panel task-list" use:staggerOnce={`tasks-${group.skill.id}`}>
         {#each group.tasks as task (task.id)}<TaskRow {task} showDue={filter === 'due'} showSkill={false} />{/each}
       </ul>
     {:else}

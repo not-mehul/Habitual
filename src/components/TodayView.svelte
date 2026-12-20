@@ -22,12 +22,18 @@
   import { Select } from 'dusk-dawn';
   import { isFiltering, matchesFilter, NO_FILTER, type EnergyFilter } from '../domain/filters';
   import SectionHead from './ui/SectionHead.svelte';
+  import { Tween } from 'svelte/motion';
+  import { cubicOut } from 'svelte/easing';
+  import { prefersReducedMotion } from 'dusk-dawn/expressive';
+  import { arrive, flourishOn, leave, staggerOnce } from '../lib/motion';
 
   const today = $derived(habitual.today);
   const p = $derived(habitual.profile);
   const goal = $derived(p.activeDailyXPGoal);
   const xp = $derived(habitual.todayXP);
   const met = $derived(xp >= goal);
+  // The number in the ring counts up to what was just earned, as the ring fills.
+  const shownXP = Tween.of(() => xp, { duration: prefersReducedMotion() ? 0 : 700, easing: cubicOut });
   const progress = $derived(profileProgress(p.totalProfileXP));
 
   const TIER_ORDER = { HARD: 0, MEDIUM: 1, EASY: 2 } as const;
@@ -75,13 +81,13 @@
 <section id="view-today" class="today" aria-labelledby="tab-today">
   <div class="panel day-panel">
     <div class="day-hero">
-      <div class="goal-dial">
+      <div class="goal-dial" use:flourishOn={{ value: Number(met), play: 'tada' }}>
         <svg class="goal-ring" class:is-met={met} viewBox="0 0 120 120" aria-hidden="true">
           <circle class="goal-ring-track" cx="60" cy="60" r="52" />
           <circle class="goal-ring-fill" cx="60" cy="60" r="52" stroke-dasharray="{RING * Math.min(1, xp / goal)} {RING}" />
         </svg>
         <p class="day-xp">
-          <span class="day-xp-value tabular" class:t-emphasized={met}>{n(xp)}</span>
+          <span class="day-xp-value tabular" class:t-emphasized={met}>{n(Math.round(shownXP.current))}</span>
           <span class="day-of tabular">{t('today.of', { goal: n(goal) })}</span>
         </p>
       </div>
@@ -92,12 +98,12 @@
       </div>
     </div>
     <p class="day-stats">
-      <span class="day-stat"><Icon name="flame" size={16} />{habitual.streak}<span class="day-stat-unit">{t('today.streakUnit', { count: habitual.streak })}</span></span>
-      <span class="day-stat"><Icon name="snowflake" size={16} />{p.tokens.streakFreezes}<span class="day-stat-unit">{t('today.freezes', { count: p.tokens.streakFreezes })}</span></span>
-      <span class="day-stat"><Icon name="zap" size={16} />{p.weeklyBoosts.remaining}<span class="day-stat-unit">{t('today.boosts', { count: p.weeklyBoosts.remaining })}</span></span>
+      <span class="day-stat" use:flourishOn={{ value: habitual.streak, play: 'heartbeat' }}><Icon name="flame" size={16} />{habitual.streak}<span class="day-stat-unit">{t('today.streakUnit', { count: habitual.streak })}</span></span>
+      <span class="day-stat" use:flourishOn={{ value: p.tokens.streakFreezes, play: 'pop', when: 'change' }}><Icon name="snowflake" size={16} />{p.tokens.streakFreezes}<span class="day-stat-unit">{t('today.freezes', { count: p.tokens.streakFreezes })}</span></span>
+      <span class="day-stat" use:flourishOn={{ value: p.weeklyBoosts.remaining, play: 'pop', when: 'change' }}><Icon name="zap" size={16} />{p.weeklyBoosts.remaining}<span class="day-stat-unit">{t('today.boosts', { count: p.weeklyBoosts.remaining })}</span></span>
     </p>
     <button type="button" class="day-level dd-pressable" onclick={() => ui.go('profile')}>
-      <Art {rank} size={44} />
+      <span class="day-level-art" use:flourishOn={{ value: progress.level, play: 'tada' }}><Art {rank} size={44} /></span>
       <span class="day-level-text">
         <span class="t-body-small">{t('profile.levelLine', { level: progress.level, rank: rankName(progress.level) })}</span>
         <span class="meter"><span class="meter-fill" style:width="{progress.fraction * 100}%"></span></span>
@@ -176,17 +182,18 @@
   {:else}
     {#if overdue.length}
       <SectionHead level="h2" title={t('today.overdue')} count={overdue.length} tone="danger" />
-      <ul class="panel task-list is-late" id="overdueToday">
+      <ul class="panel task-list is-late" id="overdueToday" use:staggerOnce={'today-overdue'}>
         {#each overdue as task (task.id)}<TaskRow {task} showDue />{/each}
       </ul>
     {/if}
     {#if dueToday.length || !overdue.length}<SectionHead level="h2" title={t('today.todo')} count={dueToday.length || undefined} />{/if}
     {#if dueToday.length}
-      <ul class="panel task-list" id="todoToday">
+      <ul class="panel task-list" id="todoToday" use:staggerOnce={'today-due'}>
         {#each dueToday as task (task.id)}<TaskRow {task} />{/each}
       </ul>
     {:else if !filtering && !overdue.length}
-      <p class="empty-match">{t('today.dueNone')}</p>
+      <!-- Once the last of the day's work is done, it says so with a little growth. -->
+      <p class="empty-match all-clear" id="allClear" in:arrive><span class="all-clear-mark" aria-hidden="true"><Icon name="check" size={16} /></span>{t('today.dueNone')}</p>
     {/if}
     {#if anytime.length}
       <SectionHead id="anytimeToggle" title={t('today.anytime')} count={anytime.length} open={anytimeShown} ontoggle={() => (anytimeOpen = !anytimeShown)} />
@@ -217,12 +224,12 @@
 
   {#if done.length}
     <SectionHead id="doneToggle" title={t('today.done')} count={done.length} open={doneShown} ontoggle={() => (doneOpen = !doneShown)}>
-      {#snippet extra()}<span class="done-sum tabular">+{n(doneXP)} XP</span>{/snippet}
+      {#snippet extra()}<span class="done-sum tabular" use:flourishOn={{ value: doneXP, play: 'pop' }}>+{n(doneXP)} XP</span>{/snippet}
     </SectionHead>
     {#if doneShown}
     <ul class="panel task-list" id="doneToday">
       {#each done as record (record.id)}
-        <li class="done-row">
+        <li class="done-row" in:arrive out:leave>
           <span class="done-check" aria-hidden="true"><Icon name="check" size={16} /></span>
           <span class="done-text">
             <span class="task-title">{record.taskTitleSnapshot}</span>

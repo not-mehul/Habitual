@@ -2,6 +2,7 @@
   // The week in review (not in the guide): offered once as a new week
   // begins, and any time from Insights. What last week came to, day by
   // day, and what this week asks for: skills going rusty, boosts to spend.
+  import { countUp } from 'dusk-dawn';
   import { weekday, type IsoWeek } from '../domain/dates';
   import { weekReview } from '../domain/review';
   import { dayDate, n, shortDate, t, weekdayShort, type MessageKey } from '../i18n';
@@ -45,7 +46,7 @@
   {/snippet}
   <div class="review">
     <p class="t-field-label">{shortDate(r.from)} – {shortDate(r.to)}</p>
-    <p class="review-xp"><span class="t-stat tabular" id="reviewXP">{n(r.xp)}</span> <span class="t-data-small">XP</span></p>
+    <p class="review-xp"><span class="t-stat tabular" id="reviewXP" use:countUp={{ value: r.xp, format: n }}>{n(r.xp)}</span> <span class="t-data-small">XP</span></p>
     {#if change}<p class="t-body-small" id="reviewChange">{t(change.key, { pct: change.pct })}</p>{/if}
 
     <ol class="review-days" aria-label={t('review.days')}>
