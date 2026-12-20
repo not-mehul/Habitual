@@ -2,6 +2,7 @@
 // important thing first, with a celebration for the moments that earn one
 // (style.md §11.3: real accomplishments, once each).
 
+import { floatUp, puff } from './motion';
 import type { EngineEvent } from '../domain/engine';
 import { weekdayLong, t } from '../i18n';
 import { habitual } from '../state/habitual.svelte';
@@ -93,7 +94,12 @@ export function announceCompletion(xp: number, title: string, events: readonly E
   const gained = t('complete.toast', { xp, title });
   const action: ToastAction = { label: t('action.undo'), run: undo };
   ui.notify(line ? `${gained} ${line.message}` : gained, line?.celebrate ? 'celebrate' : 'success', action);
-  // A tick under the thumb, or the milestone's buzz (which cheer plays).
+  // The XP floats up from where it was won; then a tick under the thumb and
+  // a small puff, or the milestone's flurry and buzz (which cheer plays).
+  floatUp(origin, `+${xp} XP`);
   if (line?.celebrate) cheer(origin);
-  else tick();
+  else {
+    tick();
+    puff(origin);
+  }
 }

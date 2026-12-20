@@ -10,6 +10,7 @@
   import { habitual } from '../state/habitual.svelte';
   import { ui } from '../state/ui.svelte';
   import Icon from './ui/Icon.svelte';
+  import { flourishOn, panel } from '../lib/motion';
 
   const task = $derived(habitual.bossTask);
   const skill = $derived(task ? habitual.skill(task.skillId) : undefined);
@@ -22,9 +23,9 @@
 </script>
 
 {#if task}
-  <section class="panel boss-panel" aria-labelledby="bossTitle" id="bossPanel">
-    <div class="boss-head">
-      <span class="skill-icon is-boss" aria-hidden="true"><Icon name="swords" size={22} /></span>
+  <section class="panel boss-panel" aria-labelledby="bossTitle" id="bossPanel" in:panel out:panel={{ out: true }}>
+    <div class="boss-head" use:flourishOn={{ value: task.id, play: 'flip', when: 'change' }}>
+      <span class="skill-icon is-boss" aria-hidden="true" use:flourishOn={{ value: hp, play: 'wiggle', when: 'down' }}><Icon name="swords" size={22} /></span>
       <div class="boss-text">
         <p class="eyebrow">{t('boss.eyebrow')} · {BOSS_MULTIPLIER}× XP</p>
         <h2 class="t-card-title"><button type="button" class="boss-open" id="bossOpen" onclick={() => (ui.taskId = task.id)}><span id="bossTitle">{task.title}</span></button></h2>
