@@ -11,6 +11,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { planNotifications, type PlannedNotification } from '../domain/notifications';
 import type { HabitualDoc } from '../domain/types';
 import { t } from '../i18n';
+import { notificationWords } from '../lib/checkinWords';
 
 const CHANNEL = 'habitual';
 
@@ -28,24 +29,19 @@ export async function askPermission(): Promise<Permission> {
   return display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'prompt';
 }
 
-function words(n: PlannedNotification): { title: string; body: string } {
-  switch (n.kind) {
-    case 'dailyNudge':
-      return { title: t('notify.nudgeTitle'), body: t('notify.nudgeBody', { xp: n.count ?? 0 }) };
-    case 'comeBack':
-      return { title: t('notify.comeBackTitle', { count: n.count ?? 0 }), body: t((n.count ?? 0) >= 7 ? 'notify.comeBackLongBody' : 'notify.comeBackBody') };
-    case 'rustWarning':
-      return { title: t('notify.rustTitle', { skill: n.subject }), body: t('notify.rustBody', { count: n.count ?? 0 }) };
-    case 'taskReminder':
-      return { title: n.subject, body: t('notify.taskBody') };
-    case 'bossExpiring':
-      return { title: t('notify.bossExpiringTitle'), body: t('notify.bossExpiringBody', { title: n.subject }) };
-  }
-}
-
 /** A task reminder's buttons: Done, and Tomorrow. Each opens the app, which does it in view, with Undo. */
 const TASK_ACTIONS = 'task';
-export type ReminderAction = 'done' | 'tomorrow' | 'open';
+/** A check-in's buttons, for the task it suggests: Done, and Start timer. */
+const NUDGE_ACTIONS = 'nudge';
+export type ReminderAction = 'done' | 'tomorrow' | 'start' | 'open';
+
+/** Which buttons a planned notification carries; a tap on any with a task opens it. */
+function actionsFor(n: PlannedNotification): string | undefined {
+  if (!n.taskId) return undefined;
+  if (n.kind === 'taskReminder') return TASK_ACTIONS;
+  if (n.kind === 'dailyNudge' || n.kind === 'lastCall' || n.kind === 'morningPlan' || n.kind === 'comeBack') return NUDGE_ACTIONS;
+  return undefined;
+}
 
 let channelMade = false;
 async function channel(): Promise<void> {
@@ -60,14 +56,21 @@ async function channel(): Promise<void> {
           { id: 'tomorrow', title: t('notify.actionTomorrow') },
         ],
       },
+      {
+        id: NUDGE_ACTIONS,
+        actions: [
+          { id: 'done', title: t('notify.actionDone') },
+          { id: 'start', title: t('notify.actionStart') },
+        ],
+      },
     ],
   }).catch(() => undefined);
   channelMade = true;
 }
 
 /**
- * Calls back when a task reminder is tapped or one of its buttons is: with
- * the task it is for. A tap on any other notification just opens the app.
+ * Calls back when a notification about a task is tapped, or one of its
+ * buttons is: with the task. A tap on any other notification just opens the app.
  * Android holds the event until this listens, so it works from a cold start.
  */
 export async function listenForReminders(handle: (action: ReminderAction, taskId: string) => void): Promise<void> {
@@ -75,7 +78,7 @@ export async function listenForReminders(handle: (action: ReminderAction, taskId
   await LocalNotifications.addListener('localNotificationActionPerformed', ({ actionId, notification }) => {
     const taskId: unknown = (notification.extra as { taskId?: unknown } | undefined)?.taskId;
     if (typeof taskId !== 'string') return;
-    handle(actionId === 'done' ? 'done' : actionId === 'tomorrow' ? 'tomorrow' : 'open', taskId);
+    handle(actionId === 'done' ? 'done' : actionId === 'tomorrow' ? 'tomorrow' : actionId === 'start' ? 'start' : 'open', taskId);
   });
 }
 
@@ -95,11 +98,12 @@ export function syncNotifications(doc: HabitualDoc, now = new Date()): Promise<v
       await LocalNotifications.schedule({
         notifications: plan.map((n) => ({
           id: n.id,
-          ...words(n),
+          ...notificationWords(n),
           channelId: CHANNEL,
           schedule: { at: n.at, allowWhileIdle: true },
           isExactNotification: false,
-          ...(n.taskId ? { actionTypeId: TASK_ACTIONS, extra: { taskId: n.taskId } } : {}),
+          ...(n.taskId ? { extra: { taskId: n.taskId } } : {}),
+          ...(actionsFor(n) ? { actionTypeId: actionsFor(n) } : {}),
         })),
       });
     })

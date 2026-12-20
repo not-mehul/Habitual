@@ -3,6 +3,7 @@
   // the tokens as small chips that explain themselves, the badges won and
   // nearly won, the ranks in a strip, and the record (only what has begun).
   // The plan (goal, vacation, title) waits in its own sheet.
+  import { staggerOnce } from '../lib/motion';
   import { countUp } from 'dusk-dawn';
   import { ERAS, nextRank, profileProgress, profileXPForLevel, rankForLevel, rankName, RANKS } from '../domain/progression';
   import { titleInfo } from '../domain/titles';
@@ -111,7 +112,7 @@
     </button>
   {/if}
 
-  <ul class="token-row" aria-label={t('profile.tokens')}>
+  <ul class="token-row" aria-label={t('profile.tokens')} use:staggerOnce={'profile-tokens'}>
     {#each tokens as tk (tk.id)}
       <li>
         <button type="button" class="chip tool-chip" title={t(tk.name)} aria-label={t('token.open', { name: t(tk.name), value: tk.value })} onclick={() => (tokenOpen = tk.id)}>
@@ -136,7 +137,7 @@
   <div class="panel badge-panel">
     {#if recent.length}
       <p class="t-field-label">{t('badges.recent')}</p>
-      <ul class="medal-grid is-shelf">
+      <ul class="medal-grid is-shelf" use:staggerOnce={'profile-recent'}>
         {#each recent as badge (badge.id)}
           <li><Medal {badge} size={64} onclick={() => (ui.detail = { kind: 'badge', id: badge.id })} /></li>
         {/each}
@@ -146,7 +147,7 @@
     {/if}
     {#if near.length}
       <p class="t-field-label">{t('badges.closest')}</p>
-      <ul class="medal-grid is-shelf">
+      <ul class="medal-grid is-shelf" use:staggerOnce={'profile-near'}>
         {#each near as { badge, count, fraction } (badge.id)}
           <li>
             <Medal {badge} locked progress={fraction} size={64} state="{n(count)} / {n(badge.target)}" onclick={() => (ui.detail = { kind: 'badge', id: badge.id })} />

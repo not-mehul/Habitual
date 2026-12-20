@@ -94,12 +94,19 @@
         <Icon name="chevronRight" class="notice-chevron" />
       </button>
     {/if}
+    <Switch label={t('notify.morning')} hint={t('notify.morningHint')} checked={toggles.morningPlan} onchange={(v) => toggle('morningPlan', v)} />
+    {#if toggles.morningPlan}
+      <div class="settings-time">
+        <TimeField id="morningTime" value={settings.morningPlanTime} label={t('notify.morningTime')} onchange={(v) => void habitual.updateSettings({ morningPlanTime: v || settings.morningPlanTime })} />
+      </div>
+    {/if}
     <Switch label={t('notify.dailyNudge')} hint={t('notify.dailyNudgeHint')} checked={toggles.dailyNudge} onchange={(v) => toggle('dailyNudge', v)} />
     {#if toggles.dailyNudge}
       <div class="settings-time">
         <TimeField id="nudgeTime" value={settings.dailyNudgeTime} label={t('notify.nudgeTime')} onchange={(v) => void habitual.updateSettings({ dailyNudgeTime: v || settings.dailyNudgeTime })} />
       </div>
     {/if}
+    <Switch label={t('notify.lastCall')} hint={t('notify.lastCallHint')} checked={toggles.lastCall} onchange={(v) => toggle('lastCall', v)} />
     <Switch label={t('notify.rust')} hint={t('notify.rustHint')} checked={toggles.rustWarnings} onchange={(v) => toggle('rustWarnings', v)} />
     <Switch label={t('notify.tasks')} hint={t('notify.tasksHint')} checked={toggles.taskReminders} onchange={(v) => toggle('taskReminders', v)} />
     <Switch label={t('notify.boss')} hint={t('notify.bossHint')} checked={toggles.bossAlerts} onchange={(v) => toggle('bossAlerts', v)} />

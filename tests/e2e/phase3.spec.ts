@@ -51,8 +51,8 @@ test('the energy filter narrows Today, and Quick Pick draws from it', async ({ p
   const all = await rows.count();
   await page.click('#filterToggle');
   await page.click('#filterLow');
-  const low = await rows.count();
-  expect(low).toBeLessThan(all);
+  // Rows the filter takes away fold up as they go.
+  await expect.poll(() => rows.count()).toBeLessThan(all);
   await expect(page.locator('#view-today .task-row', { hasText: 'Medium' })).toHaveCount(0);
   await page.click('#quickPick');
   await expect(page.locator('#quickPicked')).toBeVisible();

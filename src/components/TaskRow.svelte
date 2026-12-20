@@ -13,6 +13,7 @@
   import Icon from './ui/Icon.svelte';
   import { skillIcon } from '../domain/icons';
   import { isBossTask } from '../domain/boss';
+  import { arrive, leave } from '../lib/motion';
 
   interface Props {
     task: Task;
@@ -28,7 +29,7 @@
   let button = $state<HTMLButtonElement>();
 </script>
 
-<li class="task-row" data-task={task.id}>
+<li class="task-row" data-task={task.id} in:arrive out:leave>
   <button
     type="button"
     class="task-check"
